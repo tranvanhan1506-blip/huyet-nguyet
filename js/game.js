@@ -38,7 +38,11 @@ let W = 0, H = 0;
 const V = { k: 60, gy: GY, hy: HY, camX: 0, camZ: 0, zoom: 1,
   ts(x, z, h = 0) { return [(x - V.camX) * V.k + W / 2 + fx.sx, ((z - V.camZ) * GY - h * HY) * V.k + H / 2 + fx.sy]; },
   tw(sx, sy) { return [(sx - W / 2) / V.k + V.camX, (sy - H / 2) / (V.k * GY) + V.camZ]; } };
-function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; V.k = Math.max(50, Math.min(96, W / 19)) * V.zoom;
+// tỉ lệ px / m: máy tính theo bề ngang; ĐIỆN THOẠI (FIT) = vừa khít trọn chiều sâu bãi (z -11..11 + lề 4 m) trong 1 màn, không phóng to / thu nhỏ
+const FIT_SPAN = 26, FIT_CZ = -1.5;   // m chiều sâu hiện trên màn · tâm máy quay theo z (lệch lên để thấy ngọn tháp hàng sau)
+let FIT = false;
+const baseK = () => FIT ? H / (FIT_SPAN * GY) : Math.max(50, Math.min(96, W / 19));
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; V.k = baseK() * V.zoom;
   if (document.body.classList.contains("touch")) document.body.style.setProperty("--uz", Math.min(1, innerHeight / 620).toFixed(3)); }
 addEventListener("resize", resize); resize();
 
@@ -164,7 +168,7 @@ const mobs = [], stones = [], shots = [], orbs = [], mshots = [];   // mshots: c
 const mobDmg = () => (1 + Math.max(0, st.night - 1) * 0.25) * (STORY?.dmgMul ?? 1);   // quái đánh đau dần theo đêm   // orbs: hạt Linh Khí (tu vi) phải gom
 const keys = new Set(); const mouse = { x: 0, y: 0, wx: 0, wz: 0, down: false };
 // ĐIỆN THOẠI (05/12): cảm ứng -> cần gạt + nút (touch.js), tự ngắm quái gần nhất, nhẹ hơn (ít quái cùng lúc, bỏ bóng dài của quái, nhìn rộng hơn)
-const TOUCH = isTouchDevice(); let TC = null; if (TOUCH) { document.body.classList.add("touch"); V.zoom = 0.85; resize(); }
+const TOUCH = isTouchDevice(); let TC = null; if (TOUCH) { document.body.classList.add("touch"); FIT = true; V.zoom = 1; resize(); }
 function autoAim() {
   let b = null, bd = 10; for (const m of mobs) { if (m.dead || m.def.passive || m.under) continue; const d = Math.hypot(m.x - hero.x, m.z - hero.z); if (d < bd) { bd = d; b = m; } }
   if (b) { mouse.wx = b.x; mouse.wz = b.z; } else if (TC?.move && (TC.move[0] || TC.move[1])) { mouse.wx = hero.x + TC.move[0] * 3; mouse.wz = hero.z + TC.move[1] * 3; }
@@ -1427,7 +1431,7 @@ function input() {
     $("pause").addEventListener("click", () => dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" })));   // chạm màn tạm dừng = chơi tiếp
     $("pause").querySelector("p").textContent = "Chạm để chơi tiếp";
   }
-  cv.addEventListener("wheel", (e) => { V.zoom = Math.max(0.65, Math.min(1.35, V.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); resize(); }, { passive: true });
+  if (!FIT) cv.addEventListener("wheel", (e) => { V.zoom = Math.max(0.65, Math.min(1.35, V.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); resize(); }, { passive: true });
 }
 
 // Người cây: chiêu ra đúng khung trúng của động tác
@@ -1683,6 +1687,7 @@ function frame(now) {
     const hw = W / 2 / V.k, hh = H / 2 / (V.k * GY);
     V.camX = Math.max(X_MIN + hw - 2, Math.min(X_MAX - hw + 2, V.camX)); V.camZ = Math.max(-HALF_H + hh - 5, Math.min(HALF_H - hh + 3, V.camZ));
     if (hw * 2 > X_MAX - X_MIN + 4) V.camX = (X_MIN + X_MAX) / 2; if (hh * 2 > HALF_H * 2 + 8) V.camZ = 0;
+    if (FIT && V.zoom === 1) V.camZ = FIT_CZ;   // điện thoại: cả chiều sâu bãi luôn trong màn, máy quay chỉ chạy ngang
     updateHud(dt);
     if (BOT && (probeT -= dt) <= 0) { probeT = 5; log("trận", st.phase, "đêm", st.night + 1, "fps", perf.fps.toFixed(0), "quái", mobs.filter((m) => !m.dead).length, "diệt", st.kills, "máu", Math.ceil(hero.hp), "bia", Math.ceil(st.stele), "linh thạch", st.stone, "đường trận", Fm.lines.length, "vùng", Fm.polys.length, "phản ứng", st.reactions ?? 0, "| act", hero.act?.kind, hero.act ? (hero.act.t * hero.act.A.fps).toFixed(1) : "", "swing", st.dbgSwing ?? 0, "dmg", st.dbgDmg ?? 0, "tháp", CT.list.length, "diệt nhờ tháp", st.ctKills ?? 0, "pos", hero.x.toFixed(1), hero.z.toFixed(1), "gần3m", near(hero.x, hero.z, 3, []).length, "grid", grid.size, "gần nhất", Math.min(...mobs.filter((m) => !m.dead).map((m) => Math.hypot(m.x - hero.x, m.z - hero.z))).toFixed(1)); }
   }
@@ -1703,7 +1708,7 @@ async function boot() {
   const tCh = CHAPTERS.find((c) => c.id === +flag("truyen"));   // 05/12: Truyện mở lại trên bãi ngang
   map = createMap(V, 7 + (tCh?.id ?? 0) * 11, THEMES[flag("vung") ?? tCh?.theme] ?? THEMES.lang); fx = createFx(V, map.ground);   // #vung=hem để xem cảnh riêng
   try { sfx = createBattleSound({ listener: () => ({ x: hero.x, z: hero.z, dist: 18, rx: 1, rz: 0 }) }); sfx.mount?.($("sound")); } catch (e) { log("không có âm thanh", e.message); sfx = null; }
-  LX = initLotXac({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, hero, near, damage, log, getZoom: () => V.zoom, setZoom: (z) => { V.zoom = z; V.k = Math.max(50, Math.min(96, W / 19)) * V.zoom; } });
+  LX = initLotXac({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, hero, near, damage, log, getZoom: () => V.zoom, setZoom: (z) => { V.zoom = z; V.k = baseK() * V.zoom; } });
   TH = initTienHoa({ st, hero, fx, sfx: { play: (...a) => sfx?.play(...a) }, near, damage, ghostSwing, kiemKhi, later, ACTS, dmK, power: () => WEAPONS[hero.weapon].dmg * (st.power ?? 1) });
   Fm = createFormation({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, near, damage: (m, a, o) => m.def.fly ? 0 : damage(m, a * (st.fmMul ?? 1) * DM.fm, o), banner, hero, log });
   CT = initThanhTri({ V, map, st, mobs, near, damage, fx, sfx: { play: (...a) => sfx?.play(...a) }, banner, log, drawUnit: (ctx, u) => {   // lính công trình: Quỷ Cơ thu nhỏ, phủ màu trại
