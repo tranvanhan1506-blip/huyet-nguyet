@@ -139,7 +139,18 @@ body.touch #tip{display:none!important}
 .thelp{display:none}body.touch #menu .help{display:none}body.touch .thelp{display:block;margin-top:14px;font:13px/1.6 "Segoe UI",sans-serif;color:#d8c4a8;text-align:center}
 body.touch #menu h1{font-size:48px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));if ("serviceWorker" in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", () => { if (!window.__swReload) { window.__swReload = 1; location.reload(); } });</script>
+<script>(() => { let ev = null; const $ = (i) => document.getElementById(i);
+  const app = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ev = e; });
+  addEventListener("appinstalled", () => { ev = null; if ($("hn-install")) $("hn-install").textContent = "✓ Đã cài"; });
+  addEventListener("DOMContentLoaded", () => { const b = $("hn-install"), h = $("hn-install-help"); if (!b) return; if (app) { b.remove(); return; }
+    b.addEventListener("click", async () => {
+      if (ev) { ev.prompt(); const r = await ev.userChoice; ev = null; if (r.outcome === "accepted") b.textContent = "✓ Đã cài"; return; }
+      h.innerHTML = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "Bấm nút <b>Chia sẻ</b> (ô vuông mũi tên lên) → <b>Thêm vào MH chính</b>."
+        : "Bấm <b>⋮</b> góc trên Chrome → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>. Không thấy: game đã được cài (tìm biểu tượng Huyết Nguyệt), hoặc máy chặn lối tắt: Cài đặt → Ứng dụng → Chrome → Quyền → <b>Lối tắt màn hình chính</b>.";
+      h.style.display = h.style.display === "block" ? "none" : "block"; }); }); })();</script>
+
 </head><body>
 <canvas id="cv"></canvas>
 <div id="hud">
@@ -167,7 +178,7 @@ body.touch #menu h1{font-size:48px}
 <div class="ov" id="ngodao"><h2></h2><h3></h3><div class="slips"></div><button class="reroll"></button></div>
 <div class="ov" id="thienthu"><div class="win frame"><button class="x">Đóng <span class="k">C</span></button><h2>THIÊN THƯ · QUỶ CƠ</h2><div class="tabs"></div><div class="body"></div></div></div>
 <div id="tip"></div>
-<div class="ov" id="menu"><a href="credits.html" target="_blank" style="position:absolute;right:14px;bottom:10px;color:#a08880;font:12px Segoe UI,sans-serif;text-decoration:none">© Ghi công</a>
+<div class="ov" id="menu"><button id="hn-install" type="button" style="position:absolute;right:14px;top:12px;z-index:5;padding:9px 16px;border-radius:20px;border:2px solid #ffd870;background:linear-gradient(#c0301e,#7a140c);color:#fff3d8;font:700 14px Segoe UI,sans-serif;box-shadow:0 3px 12px #000a">📲 Cài game</button><div id="hn-install-help" style="display:none;position:absolute;right:14px;top:56px;z-index:5;max-width:300px;padding:10px 12px;border-radius:10px;background:rgba(20,8,8,.95);border:1px solid #8a6a3a;color:#eadbd6;font:13px/1.5 Segoe UI,sans-serif;text-align:left"></div><a href="credits.html" target="_blank" style="position:absolute;right:14px;bottom:10px;color:#a08880;font:12px Segoe UI,sans-serif;text-decoration:none">© Ghi công</a>
   <div class="moon"></div><h1>HUYẾT NGUYỆT</h1><h2>TRẤN THÀNH</h2>
   <div id="loadWrap"><div id="loadbar"></div></div><div id="loadT">Đang tải…</div>
   <div id="modes"><button id="story" disabled>📜 Truyện</button><button id="go" disabled>⚔ Tự do</button><button id="daoBtn">☯ Đạo Điểm</button></div>
