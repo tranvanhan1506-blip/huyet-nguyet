@@ -1,0 +1,193 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Huyết Nguyệt: Trấn Thành</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0204"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#070203;color:#eadbd6;font:14px "Segoe UI",system-ui,sans-serif;user-select:none}
+#cv{display:block;cursor:none}
+.k{display:inline-block;min-width:18px;padding:0 4px;border:1px solid #8a6a3a;border-bottom-width:2px;border-radius:3px;font:700 11px/16px monospace;text-align:center;color:#ecd9a8;background:linear-gradient(#2a1f16,#140e0b)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center}
+#phase{font-size:16px;text-shadow:0 2px 4px #000;color:#d8dde0}#phase small{opacity:.7}
+/* ---- GIAO DIỆN CỔ PHONG (bước E): viền đồng, góc chạm vàng cổ, ngọc huyết sắc ---- */
+.bar{position:relative;width:340px;height:14px;background:linear-gradient(#060505,#110d0c);border:1px solid #7a603a;border-radius:3px;overflow:hidden;margin:6px auto 0;box-shadow:0 0 0 1px #000,inset 0 1px 3px #000}
+.bar>div{height:100%;transition:width .15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 3px rgba(0,0,0,.35)}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.45) calc(10% - 1px) 10%);pointer-events:none}
+.bar>span{position:absolute;inset:0;z-index:1;font:800 10px/14px "Segoe UI",sans-serif;text-align:center;color:#f4ece0;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 4px #000}
+#bia{background:linear-gradient(#e8cf8a,#b8934e 50%,#7a5a2c)}
+.frame{background:linear-gradient(#1a1411e8,#0b0809f0);border:1px solid #6b5332;border-radius:4px;box-shadow:inset 0 0 0 3px #0b0809,inset 0 0 0 4px #3d2f1e,0 4px 14px #000a}
+.frame::before,.frame::after{content:"";position:absolute;width:14px;height:14px;border:2px solid #d6b56d;pointer-events:none}
+.frame::before{left:-3px;top:-3px;border-right:0;border-bottom:0}.frame::after{right:-3px;bottom:-3px;border-left:0;border-top:0}
+#me{position:absolute;left:16px;bottom:16px;padding:9px 14px 10px}
+#me .row{display:flex;align-items:center;gap:8px;margin-top:5px}
+#me .lb{width:34px;font:700 12px serif;color:#d6b56d;letter-spacing:1px;text-shadow:0 1px 2px #000}
+#me .bar{width:260px;margin:0}#me .hpb{height:20px}#me .hpb>span{line-height:20px;font-size:13px;letter-spacing:.5px}
+#hp{background:linear-gradient(#ff6a6a,#c4182c 45%,#6e0a16)}
+#name{font:700 16px serif;color:#f0e2c0;letter-spacing:2px;text-shadow:0 2px 3px #000}#name i{font:400 12px serif;color:#b9a27a;letter-spacing:1px}
+#skills{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:12px}
+.sk{position:relative;width:64px;height:64px;border-radius:5px;border:2px solid #6b5332;background:radial-gradient(circle at 50% 35%,#2e231b,#0e0a09 75%);display:flex;align-items:center;justify-content:center;padding-bottom:13px;font-size:25px;color:#e8d2a0;text-shadow:0 0 8px #d6b56d66;overflow:hidden;
+  box-shadow:inset 0 0 0 2px #0b0809,inset 0 0 0 3px #4a3a24,0 3px 8px #000a;transition:border-color .2s,box-shadow .2s}
+.sk::after{content:"";position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.72) var(--cd,0deg),transparent 0)}
+.sk::before{content:"";position:absolute;inset:4px;z-index:3;pointer-events:none;opacity:.75;
+  background:linear-gradient(#d6b56d,#d6b56d) 0 0/9px 2px,linear-gradient(#d6b56d,#d6b56d) 0 0/2px 9px,linear-gradient(#d6b56d,#d6b56d) 100% 0/9px 2px,linear-gradient(#d6b56d,#d6b56d) 100% 0/2px 9px,
+  linear-gradient(#d6b56d,#d6b56d) 0 100%/9px 2px,linear-gradient(#d6b56d,#d6b56d) 0 100%/2px 9px,linear-gradient(#d6b56d,#d6b56d) 100% 100%/9px 2px,linear-gradient(#d6b56d,#d6b56d) 100% 100%/2px 9px;background-repeat:no-repeat}
+.sk .gem{position:absolute;right:6px;top:6px;width:9px;height:9px;z-index:3;transform:rotate(45deg);border:1px solid #b8934e;background:radial-gradient(circle at 35% 35%,#ff9a8a,#a01020 55%,#3a0006);filter:brightness(.45) saturate(.5);transition:filter .2s}
+.sk.ready{border-color:#b8934e;box-shadow:inset 0 0 0 2px #0b0809,inset 0 0 0 3px #7a5a2c,0 0 12px #c0302066,0 3px 8px #000a}
+.sk.ready .gem{filter:none;animation:gem 1.6s ease-in-out infinite}
+@keyframes gem{50%{box-shadow:0 0 8px 2px #ff3a2a99}}
+.sk .k{position:absolute;left:4px;top:4px;z-index:4}.sk i{position:absolute;z-index:2;font:800 16px "Segoe UI",sans-serif;font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000}
+.sk b{position:absolute;bottom:5px;left:0;right:0;white-space:nowrap;font:700 9.5px serif;letter-spacing:0;text-align:center;z-index:2;color:#d8c49a;text-shadow:0 1px 2px #000}
+#res{position:absolute;right:16px;top:14px;text-align:right;font-size:15px;text-shadow:0 2px 3px #000;line-height:1.6}
+#res b{color:#8ff0ff}#wpnBox{position:absolute;right:16px;bottom:16px;text-align:right;text-shadow:0 2px 3px #000;color:#d6b56d}
+#fhud{position:absolute;left:16px;top:14px;text-shadow:0 2px 3px #000;max-width:520px}
+#fhud .el{display:inline-block;margin-right:8px;padding:3px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);background:#0008}
+#fhud .el.on{background:var(--c);color:#100}#fhud .tip{margin-top:6px;font-size:12px;color:#b8c2c8}
+#fmode{position:absolute;inset:0;border:3px solid #ffd27a00;transition:.2s}#fmode.on{border-color:#d6b56d88;box-shadow:inset 0 0 80px #d6b56d22}
+#banner{position:absolute;top:22%;left:0;right:0;text-align:center;opacity:0;transition:opacity .3s,transform .3s;transform:translateY(10px)}
+#banner.show{opacity:1;transform:none}#banner b{display:block;font:700 40px serif;color:#ff5a48;letter-spacing:3px;text-shadow:0 0 18px #a00,0 3px 4px #000}
+#banner i{font-style:normal;font-size:16px;color:#f0d6cc;text-shadow:0 2px 3px #000}
+#fps{position:absolute;right:16px;top:70px;display:none;font:12px monospace;color:#9f9}
+#sound{position:absolute;right:16px;top:100px;pointer-events:auto}
+#sound button{background:#1c1d22cc;border-color:#3a3c42}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#4a0a0e,#0b0204 70%);z-index:100}
+#menu.hide{display:none}#menu h1{font:700 64px serif;margin:0;color:#ff4a3a;letter-spacing:6px;text-shadow:0 0 30px #b00,0 4px 6px #000}
+#menu h2{font:400 22px serif;margin:4px 0 26px;color:#e8c2b8;letter-spacing:8px}
+.moon{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ff7050,#a01010 60%,#300);box-shadow:0 0 60px #f00a,0 0 140px #a005;margin-bottom:20px}
+#loadWrap{width:360px;height:8px;background:#200;border-radius:4px;overflow:hidden}#loadbar{height:100%;width:0;background:linear-gradient(90deg,#a01010,#ff6a4a)}
+#loadT{margin:8px 0 18px;color:#c9a59b;font-size:13px}
+button{font:700 18px serif;letter-spacing:2px;padding:10px 34px;color:#ffe8e0;background:linear-gradient(#8a1a18,#4a0a0a);border:1px solid #ff6a50;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.help{margin-top:22px;display:grid;grid-template-columns:auto auto;gap:4px 14px;font-size:13px;color:#d8beb4}
+#me .bar.xp{height:8px}#xp{background:linear-gradient(#d8c8ff,#7a5ae0 50%,#3a2690)}
+#kiep{margin-top:5px;padding-left:42px;font-size:12px;color:#d6c8ff;text-shadow:0 1px 2px #000}#kiep b{color:#f0e6ff}#kiep small{opacity:.7}
+#boss{display:none;position:absolute;top:66px;left:50%;transform:translateX(-50%);text-align:center}#boss b{font:700 16px serif;color:#ff8a70;letter-spacing:2px;text-shadow:0 2px 3px #000}
+#boss .bar{width:460px;height:12px;margin-top:3px}#bossHp{background:linear-gradient(90deg,#600,#ff3a20)}
+#cards{display:none;background:#0008;z-index:90}#cards.show{display:flex}#cards h2{font:700 30px serif;color:#ffd27a;letter-spacing:3px;margin:0 0 18px;text-shadow:0 0 14px #a60}
+#cards .row{display:flex;gap:18px}#cards p{margin-top:16px;color:#c8b0a8}
+.card{position:relative;width:200px;height:250px;padding:18px 14px;border-radius:14px;border:2px solid #a8763a;background:linear-gradient(#3a1414,#140606);text-align:center;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-6px);box-shadow:0 0 22px #ffb04066;border-color:#ffd27a}.card .k{position:absolute;left:8px;top:8px}
+.card .ic{font-size:54px;margin:10px 0}.card b{display:block;font:700 18px serif;color:#ffe2b0;margin-bottom:8px}.card p{margin:0;font-size:13px;color:#e0c8bf;line-height:1.4}
+#omen{display:none;background:radial-gradient(circle at 50% 40%,#2a0c0ef0,#070203f8 70%);z-index:95}#omen.show{display:flex}
+#omen .seal{position:relative;padding:26px 46px 24px;text-align:center}
+#omen .tag{font:700 13px serif;letter-spacing:8px;color:#b8934e}#omen .ic{font-size:64px;margin:10px 0 4px;filter:drop-shadow(0 0 16px #c03020)}
+#omen h1{font:700 46px serif;margin:0;color:#f0d8a8;letter-spacing:6px;text-shadow:0 0 20px #a02010,0 3px 4px #000}#omen h3{font:400 16px serif;margin:6px 0 18px;color:#c9b08a;letter-spacing:2px}
+#omen .good,#omen .bad{font:600 15px "Segoe UI",sans-serif;margin:6px 0}#omen .good{color:#e8d2a0}#omen .bad{color:#ff8a78}#omen button{margin-top:20px}
+#omenB{display:none;margin-top:5px;font:12px "Segoe UI",sans-serif;color:#d8c49a;text-shadow:0 1px 2px #000}#omenB b{font:700 13px serif;color:#f0d8a8}#omenB small{opacity:.75}
+#event{display:none;background:#000a;z-index:94}#event.show{display:flex}
+#event .seal{position:relative;padding:24px 40px 22px;text-align:center;max-width:620px}#event .tag{font:700 13px serif;letter-spacing:8px;color:#b8934e}
+#event .ic{font-size:54px;margin:8px 0 2px}#event h1{font:700 36px serif;margin:0;color:#f0d8a8;letter-spacing:4px;text-shadow:0 3px 4px #000}#event h3{font:400 15px serif;margin:6px 0 16px;color:#c9b08a}
+#event .opts{display:flex;flex-direction:column;gap:8px}#event .opts button{font:600 14px "Segoe UI",sans-serif;letter-spacing:0;padding:10px 16px;text-align:left}
+#xpT{position:absolute;right:4px;top:-1px;font:600 8px "Segoe UI",sans-serif;color:#efe6ff;text-shadow:0 1px 2px #000;line-height:10px}
+#ngodao{display:none;background:radial-gradient(circle at 50% 45%,#1c0f2ae8,#050208f4 70%);z-index:96;flex-direction:column}#ngodao.show{display:flex}
+#ngodao h2{font:700 30px serif;margin:0;color:#f0d8a8;letter-spacing:5px;text-shadow:0 0 18px #7a40d0,0 3px 4px #000}#ngodao h3{font:400 14px serif;margin:4px 0 18px;color:#bfa9e0;letter-spacing:2px}
+#ngodao .slips{display:flex;gap:26px}
+.slip{position:relative;width:210px;height:330px;padding:16px 14px 12px;box-sizing:border-box;cursor:pointer;text-align:center;border-radius:6px 6px 14px 14px;
+  background:linear-gradient(180deg,#2c3a34 0%,#1a2622 55%,#121a18 100%);border:2px solid var(--rc);box-shadow:0 0 0 4px #0a0e0c,0 0 0 5px #5a4a2a,0 0 22px color-mix(in srgb,var(--rc) 45%,transparent),inset 0 0 26px #0008;
+  transition:transform .12s,box-shadow .12s;display:flex;flex-direction:column;align-items:center}
+.slip::before{content:"";position:absolute;left:10px;right:10px;top:46px;bottom:44px;border-left:1px solid #ffffff12;border-right:1px solid #ffffff12;pointer-events:none}
+.slip:hover{transform:translateY(-6px);box-shadow:0 0 0 4px #0a0e0c,0 0 0 5px #a08048,0 0 34px var(--rc),inset 0 0 26px #0008}
+.slip .k{position:absolute;left:8px;top:8px}.slip .rar{font:700 11px serif;letter-spacing:4px;color:var(--rc);text-transform:uppercase}
+.slip .ic{font-size:44px;margin:10px 0 6px;filter:drop-shadow(0 0 10px var(--rc))}.slip .nm{font:700 18px serif;color:#f2e2bc;letter-spacing:1px;line-height:1.2;min-height:44px;display:flex;align-items:center}
+.slip .pips{display:flex;gap:5px;margin:6px 0 8px}.slip .pips i{width:12px;height:12px;transform:rotate(45deg);border:1px solid var(--rc);background:#0006}.slip .pips i.on{background:var(--rc)}.slip .pips i.new{background:#fff;box-shadow:0 0 8px var(--rc);animation:gem 1s infinite alternate}
+.slip p{font:13px/1.45 "Segoe UI",sans-serif;color:#d8d0c0;margin:0;flex:1}.slip p b{color:#ffe08a;font-weight:700}.slip .br{font:600 11px serif;color:var(--bc);letter-spacing:1px;border-top:1px solid #ffffff1a;padding-top:6px;width:100%}
+.slip.r_dia{background:linear-gradient(180deg,#3a2a14 0%,#22180c 60%,#160f08 100%)}.slip.r_huyen{background:linear-gradient(180deg,#2a2440 0%,#1a1628 60%,#110e1a 100%)}
+#ngodao .reroll{margin-top:20px;font-size:14px}#ngodao .reroll:disabled{opacity:.4}
+#nextR{font:600 11px serif;color:#c8b0ff;letter-spacing:1px;margin-left:6px;animation:nr 1.6s infinite alternate}@keyframes nr{from{opacity:.55}to{opacity:1;text-shadow:0 0 8px #9a70ff}}
+.sk .pips{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:5}.sk .pips u{display:block;text-decoration:none;width:5px;height:5px;transform:rotate(45deg);border:1px solid #8a6a3a;background:#0008}.sk .pips u.full{background:#fff4d0;box-shadow:0 0 6px #ffe080}.sk .pips u.on{background:#ffd26a;border-color:#ffe6a0;box-shadow:0 0 4px #ffb030}
+#tip{display:none;position:fixed;z-index:120;max-width:340px;padding:9px 12px;background:linear-gradient(#1c1512f4,#0d0a09f4);border:1px solid #8a6a3a;box-shadow:0 0 0 1px #000,0 6px 18px #000a;border-radius:4px;
+  font:12px/1.5 "Segoe UI",sans-serif;color:#d8ccb4;pointer-events:none}#tip b{font:700 14px serif;color:#f0d8a8}#tip .tsec{margin-top:6px;padding-top:4px;border-top:1px solid #ffffff1a;font:700 11px serif;color:#d6b56d;letter-spacing:1px}
+#tip .lv{color:#ffd26a}#tip .lock{color:#8a8090}#tip i{color:#bfa9e0}#tip small{color:#8a7a60}
+#thienthu{display:none;background:#000c;z-index:97}#thienthu.show{display:flex}
+#thienthu .win{position:relative;width:min(1100px,94vw);max-height:88vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:18px 26px 22px;background:linear-gradient(#1a1410,#0c0908);text-align:left}
+#thienthu .x{position:absolute;right:12px;top:10px;font-size:13px;padding:4px 10px}#thienthu h2{font:700 24px serif;color:#f0d8a8;letter-spacing:4px;margin:0 0 10px;text-align:center}
+#thienthu .tabs{display:flex;justify-content:center;gap:10px;margin-bottom:16px}#thienthu .tabs button{font-size:14px;padding:6px 16px;opacity:.55}#thienthu .tabs button.on{opacity:1}
+#thienthu .road{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:16px}#thienthu .arr{color:#6a5232}
+#thienthu .node{cursor:pointer;width:130px;padding:10px 6px;text-align:center;border:1px solid #4a3a28;border-radius:6px;background:#120e0b;display:flex;flex-direction:column;gap:2px;transition:transform .1s}
+#thienthu .node:hover{transform:translateY(-3px)}#thienthu .node i{font-style:normal;font-size:20px}#thienthu .node b{font:700 16px serif;color:#e8d2a0}#thienthu .node small{font:11px serif;color:#8a7a60}
+#thienthu .node.qua{border-color:#7a6a40;background:#1e1810}#thienthu .node.qua b{color:#c8b890}#thienthu .node.nay{border-color:#d6b56d;box-shadow:0 0 14px #d6b56d66}
+#thienthu .node.toi{border-color:#9a70ff;box-shadow:0 0 12px #9a70ff55;animation:nr 1.4s infinite alternate}#thienthu .node.khoa{opacity:.45;filter:grayscale(.6)}
+#thienthu .node.dich{border-color:#ffe0a0;background:radial-gradient(circle,#3a2a10,#120e0b);opacity:.7}#thienthu .node.dich b{color:#fff0c8;text-shadow:0 0 10px #ffc860}
+#thienthu .node.sel{outline:2px solid #f0d8a8;outline-offset:2px}
+#thienthu .detail{border-top:1px solid #4a3a28;padding-top:10px;font:14px/1.6 "Segoe UI",sans-serif;color:#d8ccb4}#thienthu .detail h4{font:700 20px serif;color:#f0d8a8;margin:0 0 6px}
+#thienthu .detail b{color:#d6b56d}#thienthu .seal{font:700 15px serif;color:#c8b0ff;letter-spacing:2px}#thienthu .tease{font-style:italic;color:#bfa9e0}
+#thienthu .blur{filter:blur(2.2px);opacity:.7;user-select:none}
+#thienthu .giam{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#thienthu .col h4{font:700 16px serif;margin:0 0 8px;text-align:center;letter-spacing:1px}
+#thienthu .cd{display:flex;gap:10px;align-items:flex-start;padding:8px;margin-bottom:8px;border:1px solid color-mix(in srgb,var(--rc) 40%,transparent);border-left:3px solid var(--rc);border-radius:4px;background:#0e0b09;opacity:.62}
+#thienthu .cd.own{opacity:1;background:#18130e;box-shadow:0 0 10px color-mix(in srgb,var(--rc) 25%,transparent)}#thienthu .cd .ic{font-size:24px;width:30px;text-align:center}
+#thienthu .cd b{font:700 14px serif;color:#f0e0bc}#thienthu .cd em{font:11px serif;color:var(--rc);font-style:normal}#thienthu .cd p{margin:3px 0 0;font:12px/1.45 "Segoe UI",sans-serif;color:#cfc4b0}#thienthu .cd p b{font:700 12px sans-serif;color:#ffe08a}
+#thienthu .cd .half{filter:blur(1.6px);user-select:none}#thienthu .cd.myst{background:repeating-linear-gradient(45deg,#120c08 0 6px,#0c0806 6px 12px);opacity:.85}#thienthu .cd.myst .ic{color:var(--rc);text-shadow:0 0 10px var(--rc)}
+#thoai{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(760px,92vw);display:none;gap:14px;align-items:flex-start;padding:14px 18px;background:linear-gradient(#1a1210ee,#0c0806f2);border:1px solid #6a5232;border-radius:8px;box-shadow:0 0 30px #000c;z-index:120;cursor:pointer}
+#thoai.show{display:flex}#thoai .ic{flex:none;width:54px;height:54px;border:2px solid;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 28px serif;background:#0a0706}
+#thoai b{font:700 17px serif;letter-spacing:2px}#thoai p{margin:4px 0 6px;font:16px/1.55 "Segoe UI",sans-serif;color:#eadfcc}#thoai p.ke{font-style:italic;color:#c8b8e0}#thoai small{font:11px sans-serif;color:#8a7a60}
+#modes{display:flex;gap:14px}#storyList{display:none;flex-direction:column;gap:8px;align-items:stretch;width:min(460px,90vw)}#storyList.show{display:flex}
+#storyList .ch{display:flex;flex-direction:column;text-align:left;gap:2px;padding:10px 16px}#storyList .ch small{font:12px "Segoe UI",sans-serif;letter-spacing:0;color:#e8c8b8}#storyList .ch.khoa{opacity:.45;cursor:default}
+#storyList .cg{font:14px serif;color:#e8d2a0;text-align:center;margin-bottom:4px}#storyList .back{align-self:center;font-size:14px;padding:6px 20px;margin-top:4px}
+#end .btns{display:flex;gap:12px}
+#end,#pause{display:none;background:#0009}#end.show,#pause.show{display:flex}#end h1{font:700 48px serif;color:#ff5a48;margin:0 0 10px}#end p{margin:0 0 20px}
+
+/* ---- ĐIỆN THOẠI (body.touch, 05/12): bỏ thanh chiêu (đã có nút cảm ứng), HUD gọn, các bảng tự thu nhỏ theo chiều cao màn (--uz) ---- */
+body.touch{--uz:1;-webkit-tap-highlight-color:transparent;touch-action:none}
+body.touch #cv{cursor:default}
+body.touch #skills,body.touch #wpnBox,body.touch #fhud{display:none}
+body.touch #me{left:calc(8px + env(safe-area-inset-left));top:8px;bottom:auto;padding:5px 9px 6px;zoom:var(--uz)}
+body.touch #me .bar{width:190px}
+body.touch #top,body.touch #boss,body.touch #banner{zoom:var(--uz)}
+body.touch #res{zoom:var(--uz);right:calc(8px + env(safe-area-inset-right));top:6px}
+body.touch #sound{display:none}
+body.touch .ov>*,body.touch #thoai,body.touch #ctMenu,body.touch #dao>*{zoom:var(--uz)}
+body.touch #thoai{bottom:auto;top:8px}
+body.touch #tip{display:none!important}
+.thelp{display:none}body.touch #menu .help{display:none}body.touch .thelp{display:block;margin-top:14px;font:13px/1.6 "Segoe UI",sans-serif;color:#d8c4a8;text-align:center}
+body.touch #menu h1{font-size:48px}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));</script>
+</head><body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="fmode"></div>
+  <div id="top"><div id="phase"></div><div class="bar"><div id="bia" style="width:100%"></div><span id="biaT"></span></div><div id="omenB"></div></div>
+  <div id="fhud"></div>
+  <div id="res">💎 Linh thạch <b id="stone">0</b><br>☠ Diệt <span id="kills">0</span></div>
+  <div id="me" class="frame"><div id="name">Quỷ Cơ <i id="realm">· Luyện Khí</i> <span id="nextR"></span></div>
+    <div class="row"><span class="lb">Huyết</span><div class="bar hpb"><div id="hp" style="width:100%"></div><span id="hpT"></span></div></div>
+    <div class="row"><span class="lb">Tu vi</span><div class="bar xp"><div id="xp" style="width:0"></div></div></div><div id="kiep"></div></div>
+  <div id="skills">
+    <div class="sk" id="sk_q"><em class="gem"></em><span class="pips"></span><span class="k">Q</span>⚔<i></i><b>Phi Trảm</b></div>
+    <div class="sk" id="sk_e"><em class="gem"></em><span class="pips"></span><span class="k">E</span>☾<i></i><b>Huyết Nguyệt</b></div>
+    <div class="sk" id="sk_r"><em class="gem"></em><span class="pips"></span><span class="k">R</span>✸<i></i><b>Giáng Thế</b></div>
+    <div class="sk" id="sk_dash"><em class="gem"></em><span class="pips"></span><span class="k">␣</span>»<i></i><b>Lướt</b></div>
+  </div>
+  <div id="wpnBox"><span class="k">T</span> <span id="wpn"></span></div>
+  <div id="boss"><b>Cổ Thụ Yêu Vương</b><div class="bar"><div id="bossHp" style="width:100%"></div></div></div>
+  <div id="banner"><b></b><i></i></div>
+  <div id="fps"></div>
+  <div id="sound"></div>
+</div>
+<div class="ov" id="omen"><div class="seal frame"><div class="tag">THIÊN TƯỢNG</div><div class="ic"></div><h1></h1><h3></h3><div class="good"></div><div class="bad"></div><button>Thuận thiên <span class="k">Enter</span></button></div></div>
+<div class="ov" id="event"><div class="seal frame"><div class="tag">SỰ KIỆN BAN NGÀY</div><div class="ic"></div><h1></h1><h3></h3><div class="opts"></div></div></div>
+<div class="ov" id="ngodao"><h2></h2><h3></h3><div class="slips"></div><button class="reroll"></button></div>
+<div class="ov" id="thienthu"><div class="win frame"><button class="x">Đóng <span class="k">C</span></button><h2>THIÊN THƯ · QUỶ CƠ</h2><div class="tabs"></div><div class="body"></div></div></div>
+<div id="tip"></div>
+<div class="ov" id="menu">
+  <div class="moon"></div><h1>HUYẾT NGUYỆT</h1><h2>TRẤN THÀNH</h2>
+  <div id="loadWrap"><div id="loadbar"></div></div><div id="loadT">Đang tải…</div>
+  <div id="modes"><button id="story" disabled>📜 Truyện</button><button id="go" disabled>⚔ Tự do</button><button id="daoBtn">☯ Đạo Điểm</button></div>
+  <div id="storyList"></div>
+  <div class="thelp">Nửa trái: kéo để chạy · Nút ⚔ giữ để chém · Q E R chiêu · » lướt<br>Ban ngày chạm ô đá ven đường để xây / nâng công trình</div>
+  <div class="help">
+    <span><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span></span><span>chạy</span>
+    <span><span class="k">Chuột trái</span></span><span>chém (giữ = chém liên hoàn 3 đòn)</span>
+    <span><span class="k">Q</span> <span class="k">E</span> <span class="k">R</span></span><span>Phi Trảm · Huyết Nguyệt (trăng lưỡi liềm) · Giáng Thế</span>
+    <span><span class="k">Space</span></span><span>lướt (né đòn)</span>
+    <span><span class="k">Chuột trái</span></span><span>ban ngày: bấm ô đá ven đường để xây / nâng công trình · 🚩 dời cờ lính</span>
+    <span><span class="k">G</span></span><span>Độ Kiếp khi tu vi đầy (9 đạo sét - dụ vào quái!)</span>
+    <span><span class="k">C</span></span><span>Thiên Thư: lộ trình cảnh giới + Đồ Giám Công Pháp</span>
+    <span><span class="k">K</span></span><span>Đạo Điểm: cộng điểm nâng chiêu / chỉ số (giữ qua ván)</span>
+    <span><span class="k">T</span></span><span>đổi vũ khí · <span class="k">Esc</span> tạm dừng · <span class="k">F3</span> FPS</span>
+  </div>
+</div>
+<div class="ov" id="cards"><h2>Thiên phú hôm nay</h2><div class="row"></div><p>Bấm chọn 1 thẻ (hoặc phím 1 / 2 / 3)</p></div>
+<div class="ov" id="end"><h1></h1><p></p><div class="btns"><button id="again">Chơi lại (Enter)</button><button id="nextCh" style="display:none">Chương tiếp ›</button><button id="toMenu">Về menu</button></div></div>
+<div id="thoai"><div class="ic"></div><div><b></b><p></p><small></small></div></div>
+<div class="ov" id="pause"><h1 style="font:700 40px serif;color:#ff5a48">Tạm dừng</h1><p>Esc để chơi tiếp</p></div>
+<script type="module" src="js/game.js"></script>
+</body></html>

@@ -1,0 +1,79 @@
+// ĐIỀU KHIỂN CẢM ỨNG (điện thoại, 05/12): cần gạt ảo nửa trái · cụm nút bên phải (Chém giữ, Q, E, R, Lướt, Độ Kiếp) · hàng nút nhỏ trên cùng
+//   const T = initTouch({ attack(down), key(code) }) -> T.move ([x, z] hoặc null), T.update({ cd: { q, e, r, dash } 0..1, day, kiep, night })
+//   Ngắm tự động do game.js lo (quái gần nhất). Chạm thẳng vào bãi (ô đá, tháp, đường) vẫn đi qua canvas như chuột.
+export function isTouchDevice() {
+  return /[#&]dt=1/.test(location.hash) || matchMedia("(pointer: coarse)").matches;
+}
+
+export function initTouch({ attack, key, tap }) {
+  const css = document.createElement("style"); css.textContent = `
+#tc{position:fixed;inset:0;z-index:96;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#tc .joy{position:absolute;left:0;bottom:0;width:42%;height:62%;pointer-events:auto}
+#tc .base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(214,181,109,.45);background:radial-gradient(circle,rgba(20,14,12,.35),rgba(20,14,12,.15));display:none}
+#tc .knob{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f0d8a0,#a07a3a);box-shadow:0 2px 8px #000a;display:none}
+#tc .hint{position:absolute;left:28px;bottom:28px;width:96px;height:96px;border-radius:50%;border:2px dashed rgba(214,181,109,.3);display:flex;align-items:center;justify-content:center;font:12px 'Segoe UI',sans-serif;color:rgba(240,220,180,.5)}
+#tc .btn{position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#f4e2bc;font:700 13px 'Segoe UI',sans-serif;
+  background:radial-gradient(circle at 50% 35%,rgba(70,40,34,.85),rgba(20,12,12,.85));border:2px solid #8a6a3a;box-shadow:0 3px 10px #000a;text-shadow:0 1px 2px #000;overflow:hidden}
+#tc .btn small{font:600 9px 'Segoe UI',sans-serif;opacity:.8}
+#tc .btn.on{border-color:#ffd870;transform:scale(.94);background:radial-gradient(circle at 50% 35%,rgba(140,60,40,.95),rgba(40,16,14,.95))}
+#tc .btn .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.65) var(--cd,0deg),transparent 0)}
+#tc .btn .ic{position:relative;font-size:22px;line-height:1}
+#tc .atk{right:28px;bottom:26px;width:96px;height:96px;font-size:15px;border-color:#c04030}
+#tc .atk .ic{font-size:34px}
+#tc .q{right:138px;bottom:20px;width:62px;height:62px}#tc .e{right:132px;bottom:94px;width:62px;height:62px}#tc .r{right:72px;bottom:134px;width:62px;height:62px}
+#tc .dash{right:6px;bottom:136px;width:56px;height:56px}
+#tc .kiep{right:208px;bottom:24px;width:54px;height:54px;border-color:#a080ff;display:none}#tc .kiep.show{display:flex}
+#tc .top{position:absolute;left:50%;transform:translateX(-50%);top:auto;bottom:6px;display:flex;gap:8px;pointer-events:none}
+#tc .sm{position:static;pointer-events:auto;width:42px;height:42px;border-radius:10px;font-size:18px}
+#tc .night{position:absolute;left:50%;transform:translateX(-50%);bottom:58px;pointer-events:auto;padding:8px 18px;border-radius:20px;font:700 14px 'Segoe UI',sans-serif;color:#f4e2bc;
+  background:rgba(30,20,40,.85);border:2px solid #8a70d0;display:none}#tc .night.show{display:block}
+#tc.off{display:none}
+#rotate{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;background:#0b0204;color:#f0d8a8;font:600 18px 'Segoe UI',sans-serif;text-align:center;padding:20px}
+#rotate b{font-size:54px;display:block;margin-bottom:12px}
+@media (orientation:portrait){#rotate{display:flex}}`;
+  document.head.appendChild(css);
+  const el = document.createElement("div"); el.id = "tc";
+  el.innerHTML = `<div class="joy"><div class="hint">chạy</div><div class="base"></div><div class="knob"></div></div>
+<div class="btn atk" data-k="atk"><span class="ic">⚔</span><small>giữ: chém</small></div>
+<div class="btn q" data-k="KeyQ"><div class="cd"></div><span class="ic">✦</span><small>Q</small></div>
+<div class="btn e" data-k="KeyE"><div class="cd"></div><span class="ic">☾</span><small>E</small></div>
+<div class="btn r" data-k="KeyR"><div class="cd"></div><span class="ic">✸</span><small>R</small></div>
+<div class="btn dash" data-k="Space"><div class="cd"></div><span class="ic">»</span><small>lướt</small></div>
+<div class="btn kiep" data-k="KeyG"><span class="ic">⚡</span><small>Độ Kiếp</small></div>
+<div class="night" data-k="Enter">🌙 Vào đêm ngay</div>
+<div class="top"><div class="btn sm" data-k="Escape" title="Tạm dừng">⏸</div><div class="btn sm" data-k="KeyT" title="Đổi vũ khí">🗡</div><div class="btn sm" data-k="KeyC" title="Thiên Thư">📖</div><div class="btn sm" data-k="KeyK" title="Đạo Điểm">☯</div></div>`;
+  document.body.appendChild(el);
+  const rot = document.createElement("div"); rot.id = "rotate"; rot.innerHTML = "<b>⟳</b>Xoay ngang điện thoại để chơi"; document.body.appendChild(rot);
+
+  const T = { move: null, el };
+  // cần gạt: đặt ngón ở đâu thì tâm ở đó, kéo tối đa 50 px
+  const joy = el.querySelector(".joy"), base = joy.querySelector(".base"), knob = joy.querySelector(".knob"), hint = joy.querySelector(".hint");
+  let jid = null, jx = 0, jy = 0, jt = 0, jmv = 0, cx0 = 0, cy0 = 0;
+  const place = (e2, x, y) => { e2.style.left = x + "px"; e2.style.top = y + "px"; };
+  joy.addEventListener("touchstart", (e) => { e.preventDefault(); if (jid != null) return; const t = e.changedTouches[0], r = joy.getBoundingClientRect();
+    jt = performance.now(); jmv = 0; cx0 = t.clientX; cy0 = t.clientY;
+    jid = t.identifier; jx = t.clientX - r.left; jy = t.clientY - r.top; place(base, jx, jy); place(knob, jx, jy); base.style.display = knob.style.display = "block"; hint.style.display = "none"; T.move = [0, 0]; }, { passive: false });
+  joy.addEventListener("touchmove", (e) => { e.preventDefault(); for (const t of e.changedTouches) { if (t.identifier !== jid) continue; const r = joy.getBoundingClientRect();
+    let dx = t.clientX - r.left - jx, dy = t.clientY - r.top - jy; const d = Math.hypot(dx, dy), M = 50; jmv = Math.max(jmv, d); if (d > M) { dx *= M / d; dy *= M / d; }
+    place(knob, jx + dx, jy + dy); T.move = d < 8 ? [0, 0] : [dx / M, dy / M]; } }, { passive: false });
+  const jend = (e) => { for (const t of e.changedTouches) if (t.identifier === jid) { if (e.type === "touchend" && jmv < 10 && performance.now() - jt < 280) tap?.(cx0, cy0);   // chạm nhanh không kéo = bấm như chuột
+    jid = null; T.move = null; base.style.display = knob.style.display = "none"; hint.style.display = ""; } };
+  joy.addEventListener("touchend", jend); joy.addEventListener("touchcancel", jend);
+
+  // nút: Chém giữ = chém liên tục; nút khác = phát phím như bàn phím
+  for (const b of el.querySelectorAll(".btn, .night")) {
+    const k = b.dataset.k;
+    b.addEventListener("touchstart", (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add("on");
+      if (k === "atk") attack(true); else key(k); }, { passive: false });
+    const up = (e) => { e.preventDefault(); b.classList.remove("on"); if (k === "atk") attack(false); };
+    b.addEventListener("touchend", up, { passive: false }); b.addEventListener("touchcancel", up, { passive: false });
+    b.addEventListener("click", (e) => { if (e.pointerType === "mouse" || e.detail) { if (k === "atk") { attack(true); setTimeout(() => attack(false), 120); } else key(k); } });   // thử bằng chuột trên máy tính (#dt=1)
+  }
+  const btn = (c) => el.querySelector("." + c);
+  T.update = ({ cd, day, kiep, playing }) => {
+    el.classList.toggle("off", !playing);
+    for (const k of ["q", "e", "r", "dash"]) btn(k).querySelector(".cd").style.setProperty("--cd", Math.max(0, Math.min(1, cd[k] ?? 0)) * 360 + "deg");
+    btn("night").classList.toggle("show", !!day); btn("kiep").classList.toggle("show", !!kiep);
+  };
+  return T;
+}
