@@ -30,7 +30,10 @@ export function initTouch({ attack, key, tap }) {
 #tc.off{display:none}
 #rotate{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;background:#0b0204;color:#f0d8a8;font:600 18px 'Segoe UI',sans-serif;text-align:center;padding:20px}
 #rotate b{font-size:54px;display:block;margin-bottom:12px}
-@media (orientation:portrait){#rotate{display:flex}}`;
+#rotate button{margin-top:22px;padding:14px 26px;border-radius:26px;border:2px solid #ffd870;background:linear-gradient(#c0301e,#7a140c);color:#fff3d8;font:700 17px 'Segoe UI',sans-serif;box-shadow:0 4px 16px #000c}
+#rotate small{display:block;margin-top:16px;max-width:320px;font:13px/1.5 'Segoe UI',sans-serif;color:#b8a090}
+#rotate a{margin-top:18px;color:#d8b070;font:600 14px 'Segoe UI',sans-serif;text-decoration:underline}
+@media (orientation:portrait){#rotate{display:flex}#rotate.skip{display:none}}`;
   document.head.appendChild(css);
   const el = document.createElement("div"); el.id = "tc";
   el.innerHTML = `<div class="joy"><div class="hint">chạy</div><div class="base"></div><div class="knob"></div></div>
@@ -43,7 +46,16 @@ export function initTouch({ attack, key, tap }) {
 <div class="night" data-k="Enter">🌙 Vào đêm ngay</div>
 <div class="top"><div class="btn sm" data-k="Escape" title="Tạm dừng">⏸</div><div class="btn sm" data-k="KeyT" title="Đổi vũ khí">🗡</div><div class="btn sm" data-k="KeyC" title="Thiên Thư">📖</div><div class="btn sm" data-k="KeyK" title="Đạo Điểm">☯</div></div>`;
   document.body.appendChild(el);
-  const rot = document.createElement("div"); rot.id = "rotate"; rot.innerHTML = "<b>⟳</b>Xoay ngang điện thoại để chơi"; document.body.appendChild(rot);
+  const rot = document.createElement("div"); rot.id = "rotate"; rot.innerHTML = `<b>⟳</b>Xoay ngang điện thoại để chơi<button type="button">▶ Bấm để chơi màn ngang</button>
+<small>Xoay máy mà màn không đổi? Kéo thanh thông báo xuống, bật <b style="display:inline;font-size:13px;margin:0">Tự động xoay</b>.</small><a href="#" role="button">Chơi màn dọc</a>`;
+  document.body.appendChild(rot);
+  // nút: toàn màn hình + khoá ngang (Chrome Android được; iPhone không cho khoá -> vẫn phải xoay tay)
+  const note = rot.querySelector("small");
+  rot.querySelector("button").addEventListener("click", async () => {
+    try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: "hide" }); } catch {}
+    try { await screen.orientation.lock("landscape"); } catch { note.innerHTML = "Máy không cho tự khoá ngang: hãy bật <b style=\"display:inline;font-size:13px;margin:0\">Tự động xoay</b> rồi xoay ngang điện thoại."; }
+  });
+  rot.querySelector("a").addEventListener("click", (e) => { e.preventDefault(); rot.classList.add("skip"); dispatchEvent(new Event("resize")); });
 
   const T = { move: null, el };
   // cần gạt: đặt ngón ở đâu thì tâm ở đó, kéo tối đa 50 px
