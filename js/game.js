@@ -68,7 +68,7 @@ const MOBS = {
   phatran: { sprite: "warrok", vi: "Phá Trận Ma", hp: 300, speed: 1.75, run: false, dmg: 22, range: 1.9, r: 0.75, poise: 40, stone: 5, xp: 8, k: 0.95, tint: "#4a1890", siege: true },
   merchant: { sprite: "zombiegirl", vi: "Thương Nhân Ma", hp: 420, speed: 3.9, run: true, dmg: 0, range: 0, r: 0.4, poise: 999, stone: 25, xp: 6, k: 1.08, tint: "#e8b030", passive: true },
   // trùm đêm cuối (bước 4c): Người cây cổ thụ - đập đất, quật tay, Gai Rễ (hàng gai trồi lên lao về phía tướng), Gọi Cây Non (cây non nối dây hồi máu cho trùm)
-  boss: { sprite: "treeman", vi: "Cổ Thụ Yêu Vương", hp: 4800, speed: 1.3, run: false, dmg: 44, range: 2.8, r: 1.2, poise: 999, stone: 30, xp: 90, k: 1.3, slam: true, slamR: 4.6, slamCd: 7, tint: "#2a5010", boss: true, tree: true },
+  boss: { sprite: "treeman", vi: "Cổ Thụ Yêu Vương", hp: 3800, speed: 1.3, run: false, dmg: 44, range: 2.8, r: 1.2, poise: 999, stone: 30, xp: 90, k: 1.3, slam: true, slamR: 4.6, slamCd: 7, tint: "#2a5010", boss: true, tree: true },
   // bước 7: quái nguy hiểm hơn, có báo trước để né
   spitter: { sprite: "zombiegirl", vi: "Độc Thi", hp: 40, speed: 1.6, run: false, dmg: 13, range: 6, r: 0.38, poise: 0, stone: 0.6, xp: 2, k: 1, tint: "#5ac030", tintA: 0.55, ranged: true },   // đứng xa 6 m, ngắm (vạch đỏ) rồi phun cục độc
   bomber: { sprite: "zombiegirl", vi: "Bạo Thi", hp: 24, speed: 3.7, run: true, dmg: 34, range: 1.2, r: 0.38, poise: 0, stone: 0.6, xp: 2, k: 1.05, tint: "#ff8a20", tintA: 0.6, bomb: true, bombR: 2.4 },   // lao tới, phồng lên 0,9 s (vòng cam) rồi nổ
@@ -668,7 +668,7 @@ function updateMobs(dt) {
     if (m.frozen > 0 || m.stun > 0) { if (m.state === "atk") { m.state = "move"; m.tele = null; m.aim = null; } clampPos(m, m.r); continue; }
     if (m.state === "hurt") { m.at += dt * 1.5; if (m.at >= m.S.anims.trung_don.dur * 0.75) { m.state = "move"; m.anim = "di"; m.at = 0; } continue; }
     const tm = (1 - m.slow) * (st.mobSpd ?? 1) * (map.pools.length && !def.fly && map.inWater(m.x, m.z) ? def.swim ? 1.4 : 0.55 : 1);   // Tinh Hải: lội nước chậm 45%
-    if (st.mobRegen && m.hp < m.maxHp && m.burnT <= 0) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * st.mobRegen * dt);
+    if (st.mobRegen && !def.boss && m.hp < m.maxHp && m.burnT <= 0) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * st.mobRegen * dt);
     if (m.home) { const hx = m.home[0] - m.x, hz = m.home[1] - m.z, hd = Math.hypot(hx, hz);   // quái bia: bị đẩy thì đi về chỗ cũ, không đánh
       if (hd > 0.3) { m.x += hx / hd * 1.6 * dt; m.z += hz / hd * 1.6 * dt; m.dir = dirOf(hx, hz); if (m.anim !== "di") { m.anim = "di"; m.at = 0; } }
       else { m.dir = dirOf(hero.x - m.x, hero.z - m.z); if (m.anim !== "dung") { m.anim = "dung"; m.at = 0; } }
@@ -723,8 +723,8 @@ function updateMobs(dt) {
         for (let j = 0; j < (def.howlN ?? 4); j++) { const a = Math.random() * 6.28, z = makeMob(def.howlMob ?? "zombie", m.x + Math.cos(a) * 1.8, m.z + Math.sin(a) * 1.4); mobs.push(z); fx.sparks(z.x, z.z, 0.5, 6, "#ff3030", 3); }
         log("TRÙM gào gọi quân", def.howlMob ?? "zombie"); }
         m.at += dt; continue; } }
-    // cây non: nối dây hồi máu cho trùm (0,25% máu tối đa / giây mỗi cây, trong 9 m)
-    if (def.sap && st.boss && !st.boss.dead && Math.hypot(st.boss.x - m.x, st.boss.z - m.z) < 9) { const B = st.boss; B.hp = Math.min(B.maxHp, B.hp + B.maxHp * 0.0025 * dt); m.tether = true; } else m.tether = false;
+    // cây non: nối dây hồi máu cho trùm (0,1% máu tối đa / giây mỗi cây, trong 9 m; tối đa 4 cây -> 0,4%/s) - 07/12 giảm vì cũ 8 cây x 0,25% hồi nhanh hơn tướng Kim Đan chém
+    if (def.sap && st.boss && !st.boss.dead && Math.hypot(st.boss.x - m.x, st.boss.z - m.z) < 9) { const B = st.boss; B.hp = Math.min(B.maxHp, B.hp + B.maxHp * 0.001 * dt); m.tether = true; } else m.tether = false;
     // Huyết Nguyệt Sứ: mỗi 6 s biến mất -> vòng đỏ sau lưng tướng 0,7 s -> hiện ra chém vòng 2,6 m · mỗi 4,5 s phóng 3 trăng máu · dưới 50% máu gọi 3 Ảnh Sứ (1 lần)
     if (def.blink) {
       if (m.bl) { m.bl.t -= dt; m.under = true; if (m.bl.t <= 0) { m.under = false; m.x = m.bl.x; m.z = m.bl.z; m.bl = null; fx.ring(m.x, m.z, 2.6, "rgba(255,40,60,", 0.5, 7); fx.sparks(m.x, m.z, 0.9, 20, "#ff3050", 8); fx.shake(8); sfx?.play("whirl", { x: m.x, z: m.z });
@@ -1442,8 +1442,8 @@ function treeSkill(m) {
     for (let i = 0, n = Math.round(L / 1.25); i < n; i++) ROOTS.push({ x: m.x + ux * (1.6 + i * 1.25), z: m.z + uz * (1.6 + i * 1.25), t: -0.55 - i * 0.07, hit: false, s: 0.8 + Math.random() * 0.4 });
     for (let i = 0; i < 3; i++) { const q = i * 2.1 + Math.random(); ROOTS.push({ x: hero.x + Math.cos(q) * 1.5, z: hero.z + Math.sin(q) * 1.5, t: -0.95, hit: false, s: 1 + Math.random() * 0.3 }); }
     fx.dust(m.x, m.z, 10, 1.6); fx.shake(6); sfx?.play("rock", { x: m.x, z: m.z });
-  } else {                  // gọi cây non (tối đa 8 cây sống)
-    const alive = mobs.filter((o) => o.def.sap && !o.dead).length, n = Math.min(3 + (st.night >= 4 ? 1 : 0), 8 - alive);
+  } else {                  // gọi cây non (tối đa 4 cây sống)
+    const alive = mobs.filter((o) => o.def.sap && !o.dead).length, n = Math.min(2 + (st.night >= 4 ? 1 : 0), 4 - alive);
     for (let i = 0; i < n; i++) { const q = Math.random() * 6.28, r = 2.5 + Math.random() * 1.5, s = makeMob("sapling", m.x + Math.cos(q) * r, m.z + Math.sin(q) * r * 0.8);
       mobs.push(s); fx.rocks(s.x, s.z, 6, 0.4); fx.dust(s.x, s.z, 6, 0.6); }
     if (n) { fx.shake(8); sfx?.play("horn"); if (!st.sapTip) { st.sapTip = true; banner("Cổ Thụ gọi cây non!", "cây non nối dây hồi máu cho trùm - chém chúng trước", 2.6); } }
