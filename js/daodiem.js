@@ -3,9 +3,10 @@
 //   4 CHIÊU x 25 tầng: N đòn chém thường · Q Phi Trảm · E Huyết Nguyệt · R Giáng Thế
 //     mỗi tầng nhỏ +8 % sát thương chiêu đó, hồi chiêu x0,97 · 5 tầng lớn (cấp 1 / 6 / 11 / 16 / 21):
 //     SƠ NHẬP · TIỂU THÀNH (hiệu ứng mới + tầm +10 %) · ĐẠI THÀNH (chọn nhánh A / B) · HOÁ CẢNH (dư chấn) · VIÊN MÃN ("Thần · …", bóng ảnh lặp đòn, tầm +20 %)
-//     giá 1 tầng nhỏ: tầng 1-10 = 1 điểm · 11-20 = 2 · 21-25 = 3 (đủ 25 tầng 1 chiêu = 45 điểm)
+//     giá 1 tầng nhỏ (09/12): tầng 1-15 = 1 điểm · 16-25 = 2 (đủ 25 tầng 1 chiêu = 35 điểm)
 //   4 CHỈ SỐ GỐC x 25 tầng (giá như chiêu), mỗi 5 tầng 1 mốc: Lực · Thân Pháp · Thần Thức · Hộ Thành
 //   ĐIỂM: 4 sẵn + 1 / tiểu cảnh lần đầu đạt (Sơ / Trung / Hậu kỳ mỗi cảnh giới) + 3 / chương thắng lần đầu (Tự do: thắng lần đầu) + 1 / trùm hạ lần đầu
+//   09/12: thêm điểm NHẬN LẠI MỖI VÁN (sv.ext): mỗi tiểu cảnh đạt trong ván +1 (kể cả đã từng đạt) · Tự do mỗi đợt vô tận qua được +1
 //   Lưu riêng 2 chế độ: localStorage "hn_dao_truyen" / "hn_dao_tudo". Tẩy điểm miễn phí ở menu (ngoài trận).
 //   import { daoLoad, daoMods, initDao } from "./daodiem.js";
 //     daoMods(sv) -> { dmg: {N,Q,E,R}, cd: {Q,E,R}, rng: {..}, tier: {..}, br: {..}, luc, than, thuc, ho, crit, maxHp, taken, speed, atkSpd, dashCd, fm, stele }
@@ -16,7 +17,7 @@ export const BIG = ["Sơ Nhập", "Tiểu Thành", "Đại Thành", "Hoá Cảnh
 export const BIG_DESC = ["chỉ tăng sức mạnh", "mở hiệu ứng mới · tầm +10 %", "chọn 1 trong 2 nhánh đổi cách đánh", "dư chấn: 0,3 s sau đòn trúng nổ thêm 50 %", "tên \"Thần · …\" · bóng ảnh lặp đòn 60 % · tầm +20 %"];
 export const BIG_COLOR = ["#b98aff", "#7ad7ff", "#7dffa8", "#ffb35a", "#ffd166"];
 export const tierOf = (lv) => (lv > 0 ? Math.ceil(lv / 5) : 0);
-export const costOf = (lv) => (lv <= 10 ? 1 : lv <= 20 ? 2 : 3);
+export const costOf = (lv) => (lv <= 15 ? 1 : 2);   // 09/12: rẻ hơn - đủ 25 tầng 1 chiêu = 35 điểm (trước 45)
 export const lvCost = (n) => { let s = 0; for (let i = 1; i <= n; i++) s += costOf(i); return s; };
 export const mile = (n) => Math.floor((n ?? 0) / 5);
 const odd = (n) => Math.ceil(mile(n) / 2), even = (n) => Math.floor(mile(n) / 2);   // mốc 5/15/25 · mốc 10/20
@@ -39,10 +40,11 @@ export const STATS = {
 };
 
 const KEY = { truyen: "hn_dao_truyen", tudo: "hn_dao_tudo" };
-const EMPTY = () => ({ lv: {}, br: {}, sub: -1, win: [], boss: [] });
+const EMPTY = () => ({ lv: {}, br: {}, sub: -1, win: [], boss: [], ext: 0 });   // ext: điểm nhận lại mỗi ván (tiểu cảnh đã từng đạt, đợt vô tận)
 export function daoLoad(mode) { try { return { ...EMPTY(), ...JSON.parse(localStorage.getItem(KEY[mode]) || "{}") }; } catch { return EMPTY(); } }
 export function daoSave(mode, sv) { try { localStorage.setItem(KEY[mode], JSON.stringify(sv)); } catch { /* chế độ riêng tư */ } }
-export const daoPoints = (sv) => 4 + Math.max(0, sv.sub + 1) + 3 * sv.win.length + sv.boss.length;
+export const daoPoints = (sv) => 4 + Math.max(0, sv.sub + 1) + 3 * sv.win.length + sv.boss.length + (sv.ext ?? 0);
+export function daoAdd(mode, n) { const sv = daoLoad(mode); sv.ext = (sv.ext ?? 0) + n; daoSave(mode, sv); }
 export const daoSpent = (sv) => Object.values(sv.lv).reduce((s, n) => s + lvCost(n), 0);
 // ghi nhận mốc lần đầu -> true nếu được điểm mới
 export function daoGain(mode, kind, key) {
@@ -104,7 +106,7 @@ export function initDao({ mode, inRun, onChange = () => {} }) {
     const sv = daoLoad(cur), left = daoPoints(sv) - daoSpent(sv), run = inRun();
     box.querySelector(".tabs").innerHTML = run ? "" : ["truyen", "tudo"].map((k) => `<button data-m="${k}" class="${k === cur ? "on" : ""}">${k === "truyen" ? "📜 Truyện" : "⚔ Tự do"}</button>`).join("");
     box.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => { cur = b.dataset.m; render(); }));
-    box.querySelector(".pts").innerHTML = `Còn<b>${left}</b>điểm · đã dùng ${daoSpent(sv)} / ${daoPoints(sv)} <small>(${run ? (cur === "truyen" ? "Truyện" : "Tự do") + " · " : ""}điểm từ tiểu cảnh lần đầu, chương thắng, trùm hạ)</small>`;
+    box.querySelector(".pts").innerHTML = `Còn<b>${left}</b>điểm · đã dùng ${daoSpent(sv)} / ${daoPoints(sv)} <small>(${run ? (cur === "truyen" ? "Truyện" : "Tự do") + " · " : ""}mỗi tiểu cảnh trong ván +1 · mỗi đợt vô tận +1 · chương thắng / trùm hạ lần đầu)</small>`;
     const card = (k, info, isStat) => {
       const n = sv.lv[k] ?? 0, T = tierOf(n), col = isStat ? "#d6b56d" : BIG_COLOR[Math.max(0, T - 1)], max = isStat ? STAT_MAX : TRACK_MAX;
       const c = n < max ? costOf(n + 1) : 0, can = n < max && left >= c;

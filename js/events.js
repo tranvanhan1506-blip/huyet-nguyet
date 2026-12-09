@@ -5,7 +5,7 @@
 //     ctx: { grantCard() -> thẻ ngẫu nhiên chưa có (đã áp dụng) }
 //   showEvent(ev, st, hero, ctx, onDone) -> hiện bảng (phím 1 / 2), trả hàm chọn cho bot
 export const NIGHT_SPECIALS = [
-  { id: "suong", icon: "🌫", vi: "Đêm Sương Mù", txt: "Sương dày che tầm nhìn - chỉ thấy quanh mình và quanh ánh nến" },
+  // 09/12: bỏ Đêm Sương Mù (che hết tầm nhìn, người dùng chê không thấy quái)
   { id: "hon", icon: "👻", vi: "Đêm Oán Hồn", txt: "Oán hồn bay lượn - trận pháp không chạm được, phải tự tay chém" },
   { id: "cong", icon: "🏯", vi: "Đêm Công Thành", txt: "Phá Trận Ma nhắm thẳng trận nhãn - giữ lấy đường trận!" },
   { id: "thuong", icon: "💰", vi: "Thương Nhân Ma", txt: "Một thương nhân ma sẽ chạy ngang bãi - hạ được thì rơi thẻ hiếm" },

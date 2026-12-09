@@ -385,7 +385,7 @@ const SOON = [[7, "Linh giới · Yêu Vực"]];
 // danh sách chương trong menu
 export function buildStoryMenu(el, onPick) {
   const s = loadSave();
-  el.innerHTML = `<div class="cg">Cảnh giới đã đạt: <b>${["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần"][s.realm]}</b> <small>(giữ qua các chương)</small></div>` +
+  el.innerHTML = `<div class="cg">Cảnh giới đã đạt: <b>${["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần", "Luyện Hư", "Hợp Thể", "Đại Thừa"][s.realm]}</b> <small>(giữ qua các chương)</small></div>` +
     CHAPTERS.map((c) => { const lock = c.id > s.unlocked, ok = s.done.includes(c.id);
       return `<button class="ch${lock ? " khoa" : ""}" data-id="${c.id}" ${lock ? "disabled" : ""}><b>${ok ? "✔ " : lock ? "🔒 " : ""}${c.vi}</b><small>${c.vung} · ${c.sub}</small></button>`; }).join("") +
     SOON.filter((c) => !CHAPTERS.some((q) => q.id === c[0])).slice(0, 1).map((c) => `<button class="ch khoa" disabled><b>🔒 Chương ${c[0]} · ${c[1]}</b><small>sắp có</small></button>`).join("") + `<button class="back">‹ Quay lại</button>`;

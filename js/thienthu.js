@@ -10,7 +10,10 @@ const PERKS = [
   { seal: "築基固本", aura: "Hào quang tím", tease: "Vòng ấn ký thứ nhất sáng lên quanh bãi." },
   { seal: "金丹凝元", aura: "Hào quang vàng, hạt kim quang bốc lên", tease: "Kim đan kết thành: chiêu thức sinh kim quang." },
   { seal: "元嬰出竅", aura: "Hào quang huyết hồng", tease: "Nguyên anh xuất khiếu: uy áp đỏ rực." },
-  { seal: "化神通玄", aura: "Pháp tướng hiện sau lưng", tease: "Chạm đỉnh Nhân giới. Pháp tướng hiện thân, trời đất đổi sắc." },
+  { seal: "化神通玄", aura: "Pháp tướng hiện sau lưng", tease: "Pháp tướng hiện thân, trời đất đổi sắc." },
+  { seal: "煉虛合道", aura: "Pháp tướng hoá lam hư không", tease: "Thân hoá hư không: pháp tướng to hơn, ánh lam lạnh." },
+  { seal: "天人合一", aura: "Pháp tướng ngọc bích", tease: "Thiên nhân hợp nhất: pháp tướng ngọc bích sừng sững." },
+  { seal: "大乘金身", aura: "Kim thân + pháp tướng vàng khổng lồ", tease: "Đại Thừa kim thân bất hoại - đỉnh tu hành." },
 ];
 // thẻ liên quan mỗi ô chiêu
 const SKILL_CARDS = { q: ["song_kiem", "van_kiem", "hoi_phong"], e: ["doat_hon", "phan_chan"], r: ["huyet_te", "thien_ma", "cuong_huyet"], dash: ["ngu_phong", "anh_bo"] };
@@ -27,7 +30,7 @@ export function initThienThu({ st, hero, REALMS, SUBS, ACTS, HERO, TH }) {
   const nextName = () => REALMS[st.realm + 1]?.vi;
   const realmTip = () => {
     const n = nextName(), need = REALMS[st.realm].subs;
-    if (!n) return `<b>Hóa Thần</b><br>Đỉnh cảnh giới Nhân giới.`;
+    if (!n) return `<b>${REALMS[st.realm].vi}</b><br>Đỉnh tu hành.`;
     const left = need.slice(st.sub).reduce((a, b) => a + b, 0) - Math.floor(st.xp ?? 0);
     return `<b>➔ ${n}</b><br>Cần: qua ${SUBS.slice(st.sub).join(", ")} (còn ~${Math.max(0, left)} tu vi) rồi Độ Kiếp (G) hoặc chờ bình minh<br>`
       + `Quyền lợi: +máu, +sát thương, chiêu rộng hơn, ngọc giản Huyền / Địa dễ ra hơn<br><i>${PERKS[st.realm + 1].tease}</i><br><small>Bấm C: mở Thiên Thư</small>`;

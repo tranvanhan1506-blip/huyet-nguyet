@@ -15,7 +15,7 @@ let TT = null;   // bảng Thiên Thư (phím C)
 import { NIGHT_SPECIALS, DAY_EVENTS, showEvent } from "./events.js";
 import { pickOmen, showOmen } from "./omens.js";
 import { CHAPTERS, loadSave, saveRun, showTalk, buildStoryMenu } from "./story.js";
-import { daoLoad, daoMods, daoGain, initDao } from "./daodiem.js";
+import { daoLoad, daoMods, daoGain, daoAdd, initDao } from "./daodiem.js";
 import { initLotXac, FORMS } from "./lotxac.js";
 import { initTienHoa } from "./tienhoa.js";
 let STORY = null;   // chương đang chơi (chế độ Truyện) - null = Tự do
@@ -47,7 +47,7 @@ function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; V.k 
 addEventListener("resize", resize); resize();
 
 // ---------- dữ liệu cân bằng ----------
-const HERO = { hp: 300, speed: 5.4, dash: 4.2, dashT: 0.17, cd: { q: 6, e: 4.5, r: 12, dash: 1.0 } };
+const HERO = { hp: 300, speed: 5.4, dash: 4.2, dashT: 0.17, cd: { q: 6, e: 4.5, r: 12, dash: 1.0, f: 12 } };   // f: Huyết Phệ (09/12)
 const WEAPONS = { dao: { vi: "Huyết Đao", dmg: 1, spd: 1 }, kiem: { vi: "Kiếm Huyết Nguyệt", dmg: 0.8, spd: 1.25 } };
 // đòn của Quỷ Cơ: hits = các khung gây sát thương · speed = nhân tốc độ phát · arc độ · range m
 const ACTS = {
@@ -121,9 +121,9 @@ function menuSaveUI() {   // nút Tiếp tục + dòng kỷ lục ở menu
   const sv = loadVan(), r = loadRec(), md = $("modes");
   let b = $("resume"); if (!b) { b = document.createElement("button"); b.id = "resume"; md.prepend(b); }
   const ch = sv?.ch ? CHAPTERS.find((c) => c.id === sv.ch) : null;
-  b.style.display = sv ? "" : "none"; if (sv) b.innerHTML = `▶ Tiếp tục <small style="font-size:12px;opacity:.75;letter-spacing:0">${ch ? ch.vi : "Tự do"} · đêm ${(sv.st.night ?? 0) + 1}</small>`;
+  b.style.display = sv ? "" : "none"; if (sv) b.innerHTML = `▶ Tiếp tục <small style="font-size:12px;opacity:.75;letter-spacing:0">${ch ? ch.vi : "Tự do"} · đợt ${(sv.st.night ?? 0) + 1}</small>`;
   let k = $("kyluc"); if (!k) { k = document.createElement("div"); k.id = "kyluc"; k.style.cssText = "margin-top:10px;font:13px 'Segoe UI',sans-serif;color:#c9b08a;text-align:center"; md.after(k); }
-  k.innerHTML = r.runs ? `🏆 Kỷ lục · trụ <b>${r.bestNight}</b> đêm · diệt <b>${r.bestKills}</b> quái · cảnh giới <b>${REALMS[r.bestRealm].vi}</b> · thắng <b>${r.wins}</b>/${r.runs} ván` : "";
+  k.innerHTML = r.runs ? `🏆 Kỷ lục · trụ <b>${r.bestNight}</b> đợt · diệt <b>${r.bestKills}</b> quái · cảnh giới <b>${REALMS[r.bestRealm].vi}</b> · thắng <b>${r.wins}</b>/${r.runs} ván` : "";
   return b;
 }
 // VÔ TẬN (Tự do, 05/12): qua đêm 5 vẫn chơi tiếp - mỗi đêm thêm 20 % quái thường, 35 % quái to (tối đa x3 / x4), cứ 5 đêm 1 trùm (lần lượt 4 trùm)
@@ -138,7 +138,10 @@ function nightSpec(n) {
 }
 // cảnh giới: tu vi (diệt quái) đầy -> Độ Kiếp (G, 9 đạo sét giữa trận, mạnh vọt) hoặc chờ bình minh đột phá an toàn (mạnh ít hơn)
 // cảnh giới: 5 đại cảnh giới x 3 tiểu cảnh (Sơ / Trung / Hậu kỳ). Đầy tu vi tiểu cảnh -> lên tiểu cảnh + Ngộ Đạo; Hậu kỳ đầy = Viên Mãn -> Độ Kiếp (G) / đột phá lúc bình minh
-const REALMS = [{ vi: "Luyện Khí", subs: [50, 70, 90] }, { vi: "Trúc Cơ", subs: [100, 125, 150] }, { vi: "Kim Đan", subs: [170, 200, 230] }, { vi: "Nguyên Anh", subs: [260, 300, 340] }, { vi: "Hóa Thần", subs: [380, 440, Infinity] }];
+// 09/12: thêm Luyện Hư / Hợp Thể / Đại Thừa (trước Hoá Thần là hết). subs = tu vi Tự do (chậm hơn ~1,8 lần) · sx = tu vi chế độ Truyện (giữ như cũ, mỗi chương có trần cảnh giới riêng)
+const REALMS = [{ vi: "Luyện Khí", subs: [80, 120, 160], sx: [50, 70, 90] }, { vi: "Trúc Cơ", subs: [190, 240, 290], sx: [100, 125, 150] }, { vi: "Kim Đan", subs: [330, 390, 450], sx: [170, 200, 230] },
+  { vi: "Nguyên Anh", subs: [510, 590, 670], sx: [260, 300, 340] }, { vi: "Hóa Thần", subs: [750, 850, 950], sx: [380, 440, Infinity] }, { vi: "Luyện Hư", subs: [1060, 1190, 1320] },
+  { vi: "Hợp Thể", subs: [1460, 1620, 1780] }, { vi: "Đại Thừa", subs: [1950, 2150, Infinity] }];
 const SUBS = ["Sơ Kỳ", "Trung Kỳ", "Hậu Kỳ"];
 const needXp = () => REALMS[st.realm].subs[st.sub ?? 0];
 // thẻ Ngộ Đạo đã làm hiệu ứng (mở dần theo bước)
@@ -163,7 +166,7 @@ let S_ONI, S_ZOM, S_WAR, S_TREE, S_ONI_MOB, map, fx, Fm, CT, sfx, LX, TH;   // C
 const ROOTS = [];   // gai rễ của trùm: { x, z, t (âm = đang báo), hit }
 const st = { phase: "menu", realm: 0, sub: 0, ngo: {}, ngoN: 0, reroll: 2, btQ: [], btT: 0, xp: 0, night: 0, t: 0, phaseT: 0, stele: 1000, steleMax: 1000, steleFlash: 0, stone: 14, kills: 0, paused: false, hitstop: 0, spawnQ: [], over: false, time: 0, slowmo: 1 };
 const hero = { x: 0, z: 3.2, dir: 0, face: [0, 1], hp: HERO.hp, maxHp: HERO.hp, anim: "dung", at: 0, act: null, combo: 0, comboT: 0, queued: null,
-  cd: { q: 0, e: 0, r: 0, dash: 0 }, inv: 0, hurt: 0, dead: false, respawn: 0, weapon: "dao", trail: [], dashT: 0, dashV: [0, 0], ghosts: [], buff: null, moving: false };
+  cd: { q: 0, e: 0, r: 0, dash: 0, f: 0 }, inv: 0, hurt: 0, dead: false, respawn: 0, weapon: "dao", trail: [], dashT: 0, dashV: [0, 0], ghosts: [], buff: null, moving: false };
 const mobs = [], stones = [], shots = [], orbs = [], mshots = [];   // mshots: cục độc quái phun
 const mobDmg = () => (1 + Math.max(0, st.night - 1) * 0.25) * (STORY?.dmgMul ?? 1);   // quái đánh đau dần theo đêm   // orbs: hạt Linh Khí (tu vi) phải gom
 const keys = new Set(); const mouse = { x: 0, y: 0, wx: 0, wz: 0, down: false };
@@ -286,6 +289,7 @@ function swing(a, power = 1) {
 // ---------- hành động của tướng ----------
 function startAct(kind) {
   if (hero.dead || st.phase === "menu" || st.over) return false;
+  if (kind === "e" && hero.act?.kind === "q" && hero.act.hitI < hero.act.a.hits.length && !(hero.cd.e > 0)) { hero.queued = "e"; return true; }   // bấm E lúc Q còn bay: chờ đáp đất rồi ra combo Q -> E
   let a = kind === "r" && st.rRange ? { ...ACTS.r, range: ACTS.r.range * st.rRange } : ACTS[kind]; if (!a) return false;
   if (st.realm > 0) a = { ...a, range: a.range * (1 + 0.06 * st.realm), shake: a.shake * (1 + 0.12 * st.realm) };
   if (DM.rng[TRK[kind]] > 1) a = { ...a, range: a.range * DM.rng[TRK[kind]] };   // Đạo Điểm: Tiểu Thành +10 %, Viên Mãn +20 % tầm
@@ -301,7 +305,11 @@ function startAct(kind) {
   hero.face = [aim[0] / d, aim[1] / d]; hero.dir = dirOf(...hero.face);
   const A = S_ONI.anims[a.anim];
   if (kind === "r" && DM.br.R === "B") htMul = (htMul || 1) * 1.25;   // nhánh Hắc Động: hút quái + 25 %
-  hero.act = { kind, a, A, t: 0, hitI: 0, released: false, from: [hero.x, hero.z], to: null, lastRoot: 0, htMul, pull: kind === "r" && (ngoLv(st, "thien_ma") || DM.br.R === "B") ? 0.6 : 0 };
+  const er = kind === "r" && st.time - (hero.eAt ?? -9) < 2.2;   // combo E -> R
+  if (er) { a = { ...a, range: a.range * 1.2 }; htMul = (htMul || 1) * 1.35; }
+  hero.act = { kind, a, A, t: 0, hitI: 0, released: false, from: [hero.x, hero.z], to: null, lastRoot: 0, htMul, er, pull: kind === "r" && (ngoLv(st, "thien_ma") || DM.br.R === "B") ? 0.6 : 0 };
+  if (kind === "e") { hero.eAt = st.time; if (st.time - (hero.qLandAt ?? -9) < 0.9) { hero.qLandAt = -9; nguyetDia(hero.x, hero.z); } }   // combo Q -> E
+  if (er) { hero.eAt = -9; comboText("Huyết Nguyệt Giáng Thế", "#ff4060"); }
   TH?.onStart(kind);
   if (a.leap) { const L = Math.min(a.leap, d); hero.act.to = [hero.x + hero.face[0] * L, hero.z + hero.face[1] * L]; }
   if (kind in hero.cd) hero.cd[kind] = HERO.cd[kind] * (kind === "e" ? st.eCd ?? 1 : kind === "r" ? st.rCd ?? 1 : 1) * (DM.cd[TRK[kind]] ?? 1);
@@ -318,8 +326,58 @@ function attackPress() {
     if (COMBO.includes(ak)) { const fr = hero.act.t * hero.act.A.fps; if (fr >= hero.act.a.hits[hero.act.a.hits.length - 1] - 3) hero.queued = COMBO[(COMBO.indexOf(ak) + 1) % 3]; }
     return;
   }
+  if (st.time - (hero.dashAt ?? -9) < 0.5 && !(hero.cbX > st.time) && xuyenTam()) return;   // combo Lướt + Chém
   const next = hero.comboT > 0 ? COMBO[hero.combo % 3] : "chem1";
   if (startAct(next)) hero.combo = COMBO.indexOf(next) + 1;
+}
+// ===== 09/12: HUYẾT PHỆ (F, hút máu) + 3 COMBO (bấm nối nhau) =====
+//   Lướt -> Chém (0,5 s): Xuyên Tâm Trảm - đâm xuyên 1 hàng quái 4,5 m, lao tới 3 m (hồi riêng 2,5 s)
+//   Q đáp đất -> E (0,9 s): Nguyệt Địa Trảm - 8 lưỡi kiếm khí toả vòng từ chỗ đáp
+//   E -> R (2,2 s từ lúc bấm E): Huyết Nguyệt Giáng Thế - R rộng +20 %, mạnh +35 %, hút máu theo số quái trúng
+const comboText = (t, col) => { fx.num(hero.x, hero.z, t, col, true, 3.4); log("COMBO", t); };
+function aimDir() { const ax = mouse.wx - hero.x, az = mouse.wz - hero.z, d = Math.hypot(ax, az); return d > 0.05 ? [ax / d, az / d] : [...hero.face]; }
+function xuyenTam() {
+  if (hero.dead || st.phase === "menu" || st.over) return false;
+  const [fx0, fz0] = aimDir(), x0 = hero.x, z0 = hero.z, L = 4.5; hero.cbX = st.time + 2.5;
+  let n = 0;
+  for (const m of near(x0 + fx0 * L / 2, z0 + fz0 * L / 2, L / 2 + 1.5, [])) {
+    if (m.dead || m.def.passive) continue; const px = m.x - x0, pz = m.z - z0, t = px * fx0 + pz * fz0, side = Math.abs(px * fz0 - pz * fx0);
+    if (t < -0.3 || t > L + 0.5 || side > 1.0 + m.r) continue;
+    const dv = damage(m, 55 * WEAPONS[hero.weapon].dmg * (st.power ?? 1) * dmK("chem3"), { kb: 5, stun: 0.5, src: "chem3", fromX: x0, fromZ: z0 }); daoOnHit(m, "chem3", dv); n++;
+    fx.hit(m.x, m.z, 1.1, fx0, fz0, BLADE[hero.weapon].mid, true);
+  }
+  for (let i = 1; i <= 4; i++) hero.ghosts.push({ x: x0 + fx0 * 0.8 * i, z: z0 + fz0 * 0.8 * i, dir: dirOf(fx0, fz0), anim: "chay", f: 0, life: 0.18 + i * 0.05 });
+  hero.x += fx0 * 3.2; hero.z += fz0 * 3.2; clampPos(hero, 0.4); hero.face = [fx0, fz0]; hero.dir = dirOf(fx0, fz0); hero.inv = Math.max(hero.inv, 0.25);
+  kiemKhi(x0, z0, fx0, fz0, 0, true, { vis: true, max: 5, sp: 30, quiet: true });
+  for (let i = 0; i < 6; i++) fx.sparks(x0 + fx0 * i * 0.8, z0 + fz0 * i * 0.8, 0.6, 3, "#ffc090", 6);
+  fx.shake(n ? 9 : 4); if (n) st.hitstop = Math.max(st.hitstop, 0.08); sfx?.play(n ? "thud" : "swish", { x: hero.x, z: hero.z });
+  comboText("Xuyên Tâm Trảm", "#ffb070");
+  if (startAct("chem3")) hero.combo = 3;
+  return true;
+}
+function nguyetDia(x, z) {
+  for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; kiemKhi(x, z, Math.cos(q), Math.sin(q), 0.8, true, { max: 7, quiet: i > 0 }); }
+  fx.wave(x, z, 3.5, "190,120,255", 0.35, 0.5); fx.ring(x, z, 3, "rgba(210,170,255,", 0.4, 5); fx.flash("#d0b0ff", 0.12);
+  comboText("Nguyệt Địa Trảm", "#c8a0ff");
+}
+function huyetPhe() {
+  if (hero.dead || st.phase === "menu" || st.over || LX?.busy) return;
+  if ((hero.cd.f ?? 0) > 0) { sfx?.play("deny"); return; }
+  hero.cd.f = HERO.cd.f * (DM.cd.R ?? 1); hero.hpT = 2.4; hero.hpTick = 0;
+  fx.ring(hero.x, hero.z, 4.2, "rgba(255,40,70,", 0.5, 6); fx.wave(hero.x, hero.z, 4.2, "200,20,50", 0.4, 0.6); fx.flash("#500010", 0.15); sfx?.play("charge", { x: hero.x, z: hero.z });
+  comboText("🩸 Huyết Phệ", "#ff5070");
+}
+// 2,4 s: mỗi 0,3 s rút máu tối đa 10 quái quanh 4,2 m, hồi 40 % sát thương (mỗi nhịp tối đa 5 % máu tối đa)
+function updateHuyetPhe(dt) {
+  hero.cd.f ??= 0;
+  if (!(hero.hpT > 0)) return; hero.hpT -= dt;
+  if (hero.dead) { hero.hpT = 0; return; }
+  if (Math.random() < dt * 18) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; fx.embers(hero.x + Math.cos(a) * r, hero.z + Math.sin(a) * r * 0.7, 1, "#ff2848", 0.5); }
+  if ((hero.hpTick -= dt) > 0) return; hero.hpTick = 0.3;
+  const tg = near(hero.x, hero.z, 4.2, []).filter((m) => !m.dead && !m.def.passive).slice(0, 10); let sum = 0;
+  for (const m of tg) { sum += damage(m, 9 * (st.power ?? 1), { canCrit: false, src: "hp", noFlinch: true, quiet: tg.length > 4, blood: false }); fx.bolt(m.x, m.z, 1, hero.x, hero.z, 1, "#ff3050", 0.18, 2); fx.blood(m.x, m.z, 2); }
+  const h = Math.min(hero.maxHp * 0.05, sum * 0.4);
+  if (h >= 1) { hero.hp = Math.min(hero.maxHp, hero.hp + h); fx.num(hero.x, hero.z, "+" + Math.round(h), "#5aff8a", false, 2.5); }
 }
 function dash() {
   if (hero.dead || hero.cd.dash > 0 || st.phase === "menu" || st.over) return;
@@ -327,7 +385,7 @@ function dash() {
   const d = Math.hypot(mx, mz) || 1; hero.dashV = [mx / d, mz / d]; hero.dashT = HERO.dashT; hero.cd.dash = HERO.cd.dash * (st.dashCd ?? 1) * DM.dashCd * (1 - lvArr("ngu_phong", [0.15, 0.25, 0.35]));
   if (ngoLv(st, "ngu_phong")) hero.fastT = 1.5;
   if (ngoLv(st, "anh_bo") && !(hero.abCd > 0)) { hero.abPend = true; hero.abCd = 2.5; }
-  hero.act = null; hero.queued = null; hero.dir = dirOf(mx, mz); hero.face = [...hero.dashV];
+  hero.act = null; hero.queued = null; hero.dir = dirOf(mx, mz); hero.face = [...hero.dashV]; hero.dashAt = st.time;
   sfx?.play("swish", { x: hero.x, z: hero.z }); fx.dust(hero.x, hero.z, 6, 0.6);
 }
 function moveVec() {
@@ -343,6 +401,7 @@ function updateHero(dt) {
   const cdK = Fm.inZone(hero.x, hero.z) ? 1 + lvArr("tu_linh", [0.15, 0.25, 0.35]) : 1;
   for (const k in hero.cd) hero.cd[k] = XEM ? 0 : Math.max(0, hero.cd[k] - dt * (k === "dash" ? 1 : cdK));
   hero.pcT = Math.max(0, (hero.pcT ?? 0) - dt);
+  updateHuyetPhe(dt);
   if (hero.act?.pull > 0) {   // Thiên Ma Giáng Thế: hút quái vào tâm trước khi giáng
     hero.act.pull -= dt; const R = hero.act.a.range * 1.35;
     for (const m of near(hero.x, hero.z, R, [])) { if (m.dead || m.def.boss) continue; const dx = hero.x - m.x, dz = hero.z - m.z, d = Math.hypot(dx, dz) || 1; if (d < 1.1) continue; const sp = Math.min(d - 1, 9 * dt); m.x += dx / d * sp; m.z += dz / d * sp; if (Math.random() < dt * 6) fx.embers(m.x, m.z, 1, "#ff3040", 0.5); }
@@ -421,13 +480,17 @@ function onActHit(act, n) {
     sfx?.play("rock", { x, z }); Fm.onSkill("q", x, z);
     const sk = ngoLv(st, "song_kiem");
     if (sk) { const n = [2, 3, 4][sk - 1], a0 = Math.atan2(fz0, fx0); for (let i = 0; i < n; i++) { const q = a0 + (i / n) * Math.PI * 2 + (n === 2 ? Math.PI / 2 : 0); kiemKhi(x, z, Math.cos(q), Math.sin(q), [0.7, 0.7, 0.85][sk - 1], sk >= 3); } }
-    st.qN = (st.qN ?? 0) + 1;
+    st.qN = (st.qN ?? 0) + 1; hero.qLandAt = st.time;
     if (ngoLv(st, "van_kiem") && st.qN % 3 === 0) vanKiem(x, z);
   } else if (act.kind === "r") {   // Giáng Thế: cột sáng giáng xuống + sóng xung kích 2 lớp + đá vụn văng xa
     fx.beam(x, z, "255,56,48", 0.6, 1.5 * (1 + 0.15 * st.realm)); if (st.realm >= 2) fx.rune(x, z, a.range, `${AURA[st.realm].col}`, 0.6); fx.wave(x, z, a.range + 0.6, "255,50,40", 0.7, 1.2); fx.wave(x, z, a.range * 0.7, "255,210,150", 0.35, 0.5);
     fx.rocks(x, z, 26, 1.5); fx.dust(x, z, 26, 2); fx.decalCrack(x, z, 4.5); fx.decalScorch(x, z, 3);
     fx.flash("#ff3020", 0.3); sfx?.play("explosion", { x, z }); Fm.onSkill("r", x, z);
     for (let i = 0; i < 12; i++) { const ang = i / 12 * Math.PI * 2; fx.sparks(x + Math.cos(ang) * 1.5, z + Math.sin(ang) * 1.5, 0.3, 3, "#ffb080", 9); }
+    if (act.er && n && !hero.dead) {   // combo E -> R: hút máu
+      const h = Math.min(hero.maxHp * 0.2, n * 6 * (st.power ?? 1)); hero.hp = Math.min(hero.maxHp, hero.hp + h); fx.num(hero.x, hero.z, "+" + Math.round(h), "#5aff8a", true, 2.6);
+      for (const m of near(x, z, a.range, []).slice(0, 8)) fx.bolt(m.x, m.z, 1, x, z, 1, "#ff2848", 0.3, 3);
+    }
   } else if (act.kind === "e") {   // Huyết Nguyệt: xoay người, mỗi nhát một lưỡi quét quanh
     shots.push({ kind: "arc", style: "chem3", n: act.hitI, spin: act.hitI % 2 ? 1 : -1, wpn: hero.weapon, x, z, dx: fx0, dz: fz0, r: a.range * 0.85, arc: 360, life: 0.18, max: 0.18 });
   }
@@ -642,7 +705,7 @@ let mobId = 0, curMob = null;
 function spawnMob(type, rift) {
   const r = map.rifts[rift], m = makeMob(type, r.x + (Math.random() - 0.5) * 3, r.z + (Math.random() - 0.5) * 2);
   mobs.push(m); fx.sparks(m.x, m.z, 0.5, 6, "#ff3030", 3);
-  if (m.def.boss) { st.boss = m; $("boss").querySelector("b").textContent = m.def.vi; banner(m.def.vi + " giáng lâm", `trùm đêm ${st.night + 1} - né vòng đập đỏ!`, 3); sfx?.play("horn"); fx.shake(12); }
+  if (m.def.boss) { st.boss = m; $("boss").querySelector("b").textContent = m.def.vi; banner(m.def.vi + " giáng lâm", `trùm đợt ${st.night + 1} - né vòng đập đỏ!`, 3); sfx?.play("horn"); fx.shake(12); }
   return m;
 }
 function makeMob(type, x, z) {
@@ -819,9 +882,9 @@ function banner(t1, t2 = "", dur = 2.2) {
 function startDay(first = false) {
   bot.built = 0; CT?.newDay?.();
   st.phase = "day"; st.phaseT = first ? (FAST ? 4 : 35) : DAY;
-  if (!first) { const g = 8 + (st.dawnStone ?? 0); st.stone += g; hero.hp = hero.maxHp; st.stele = Math.min(st.steleMax, st.stele + st.steleMax * ((STORY?.steleHeal ?? 0.1) + DM.dawn)); banner("Trời sáng", `+${g} linh thạch · Đêm ${st.night + 1} sắp tới - vẽ trận pháp (F)`, 3); sfx?.play("levelUp");
+  if (!first) { const g = 8 + (st.dawnStone ?? 0); st.stone += g; hero.hp = hero.maxHp; st.stele = Math.min(st.steleMax, st.stele + st.steleMax * ((STORY?.steleHeal ?? 0.1) + DM.dawn)); banner("Nghỉ giữa đợt", `+${g} linh thạch · Đợt ${st.night + 1} sắp tới - xây / nâng công trình`, 3); sfx?.play("levelUp");
     if (xpFull() && !st.kiep) realmUp(false); }
-  else banner("Huyết Nguyệt: Trấn Thành", "Ban ngày: bấm ô đá ven đường để xây tháp, bấm tháp để nâng tầng · Enter để vào đêm sớm", 4.5);
+  else banner("Huyết Nguyệt: Trấn Thành", "Ban ngày: bấm ô đá ven đường để xây tháp, bấm tháp để nâng tầng · Enter để gọi đợt quái sớm", 4.5);
   st.cardDone = false;
   if (STORY) { const nm = STORY.nodes?.[st.night]; if (nm) setNodes(nm); if (!first) reviveAllies(); }
   const ev = !first && (flag("sukien") || Math.random() < 0.55) ? DAY_EVENTS.find((e) => e.id === flag("sukien")) ?? DAY_EVENTS[Math.floor(Math.random() * DAY_EVENTS.length)] : null;
@@ -931,9 +994,9 @@ function startNight() {
   if (sp?.id === "cong") for (let i = 0; i < 2 + st.night; i++) st.spawnQ.push({ t: span * (0.15 + 0.7 * i / (2 + st.night)), type: "phatran", rift: rift() });
   if (sp?.id === "thuong") st.merchantT = span * (0.3 + Math.random() * 0.3);
   st.spawnQ.sort((a, b) => a.t - b.t); st.nightT = 0; st.nightTotal = total + st.spawnQ.length - total;
-  if (sp) banner(`Đêm ${st.night + 1} · ${sp.icon} ${sp.vi}`, sp.txt, 3.5);
-  else if (N.siege) banner(`Đêm ${st.night + 1} · 🪓 Công thành`, "Heo Phá Trận kéo tới cả đàn - giữ trận nhãn!", 3.5);
-  else banner(`Đêm ${st.night + 1} · Nhật thực máu`, `${st.spawnQ.length} quái từ ${N.rifts.length} khe trời - giữ Trấn Thành Bia!`, 3);
+  if (sp) banner(`Đợt ${st.night + 1} · ${sp.icon} ${sp.vi.replace("Đêm ", "Đợt ")}`, sp.txt, 3.5);
+  else if (N.siege) banner(`Đợt ${st.night + 1} · 🪓 Công thành`, "Heo Phá Trận kéo tới cả đàn - giữ trận nhãn!", 3.5);
+  else banner(`Đợt ${st.night + 1} · Quái kéo tới`, `${st.spawnQ.length} quái từ ${N.rifts.length} khe trời - giữ Trấn Thành Bia!`, 3);
   if (sp) log("ĐÊM ĐẶC BIỆT", sp.vi);
   sfx?.play("alarm"); fx.flash("#600", 0.4);
   if (STORY) { const T = STORY.traitor;
@@ -956,8 +1019,9 @@ function updatePhase(dt) {
   if (st.phaseT <= 0 && !st.spawnQ.length && !mobs.some((m) => !m.dead)) {
     if (BOT) { log("BIA bị đánh", JSON.stringify(st.steleBy ?? {}), "| 2 phe đánh nhau", st.foeHits ?? 0); st.steleBy = {}; }
     st.night++; st.special = null; st.fog = false;
+    if (ENDLESS() && st.night > NIGHTS.length) daoPoint("wave", st.night, `trụ qua đợt ${st.night}`);
     if (st.night >= NIGHTS.length && !ENDLESS()) win();
-    else { if (ENDLESS() && st.night === NIGHTS.length) { daoPoint("win", 0, "vượt 5 đêm Tự do", 3); banner("Vượt 5 đêm - VÔ TẬN", "quái kéo tới không dứt, trụ được bao nhiêu đêm?", 3.5); }
+    else { if (ENDLESS() && st.night === NIGHTS.length) { daoPoint("win", 0, "vượt 5 đêm Tự do", 3); banner("Vượt 5 đợt - VÔ TẬN", "quái kéo tới không dứt, trụ được bao nhiêu đợt?", 3.5); }
       startDay(); saveVan(); }
   }
 }
@@ -971,8 +1035,8 @@ function showEnd(ok) {
   el.querySelector("h1").textContent = STORY ? (ok ? `${STORY.vi} · hoàn thành` : "Trấn Thành Bia đã vỡ") : ok ? "Trấn Thành đứng vững" : "Trấn Thành Bia đã vỡ";
   const nx = STORY && ok && CHAPTERS.find((c) => c.id === STORY.id + 1); $("nextCh").style.display = nx ? "" : "none"; if (nx) $("nextCh").onclick = () => restart(nx.id);
   $("again").onclick = () => restart(STORY?.id); $("toMenu").onclick = () => { location.hash = ""; location.reload(); };
-  let rec = ""; if (ENDLESS() && RC) rec = RC.nb.night ? " · 🏆 KỶ LỤC MỚI" : ` · kỷ lục ${RC.r.bestNight} đêm`;
-  el.querySelector("p").innerHTML = (ENDLESS() ? `Trụ được ${st.night} đêm${rec} · ` : `Qua ${st.night} / ${NIGHTS.length} đêm · `) + `${REALMS[st.realm].vi} · Diệt ${st.kills} quái · Phản ứng trận pháp ${st.reactions ?? 0} lần · ${(st.cards ?? []).length} thẻ`;
+  let rec = ""; if (ENDLESS() && RC) rec = RC.nb.night ? " · 🏆 KỶ LỤC MỚI" : ` · kỷ lục ${RC.r.bestNight} đợt`;
+  el.querySelector("p").innerHTML = (ENDLESS() ? `Trụ được ${st.night} đợt${rec} · ` : `Qua ${st.night} / ${NIGHTS.length} đợt · `) + `${REALMS[st.realm].vi} · Diệt ${st.kills} quái · Phản ứng trận pháp ${st.reactions ?? 0} lần · ${(st.cards ?? []).length} thẻ`;
   log("KẾT THÚC", ok ? "THẮNG" : "THUA", "đêm", st.night, "diệt", st.kills, "trận", Fm.lines.length, "cảnh giới", REALMS[st.realm].vi, SUBS[st.sub], "ngộ đạo", JSON.stringify(st.ngo));
 }
 
@@ -980,7 +1044,7 @@ function showEnd(ok) {
 const nightCv = document.createElement("canvas"), nctx = nightCv.getContext("2d");
 let dark = 0;
 function drawNight(t) {
-  const want = st.phase === "night" || (XEM && st.xemNight) ? 1 : st.phase === "day" || XEM ? 0.12 : 0.5;
+  const want = XEM && st.xemNight ? 1 : 0;   // 09/12: LUÔN LÀ NGÀY (người dùng: đêm tối không thấy quái) - chỉ phòng xem chiêu còn bật đêm
   dark += (want - dark) * Math.min(1, 0.02 * 60 * 0.016 * 3);
   if (dark < 0.02) return;
   const s = 0.5, w = nightCv.width = Math.ceil(W * s), h = nightCv.height = Math.ceil(H * s);
@@ -1068,7 +1132,8 @@ const BLADE = { dao: { core: "255,246,232", mid: "255,92,44", glow: "176,22,14" 
 let TRAIL_L = 0.2;   // vệt chém dài dần theo cảnh giới
 // hào quang theo cảnh giới: màu quầng dưới chân, viền nhân vật, hạt bốc lên
 const AURA = [{}, { col: "150,110,255", glow: "#8a64ff" }, { col: "255,200,90", glow: "#e0b040", rim: "#f0d080", mote: "#ffd870" },
-  { col: "255,96,60", glow: "#ff5a3a", rim: "#ffc070", mote: "#ff8a50" }, { col: "255,236,190", glow: "#fff0c0", rim: "#fff4d8", mote: "#fff0c8" }];
+  { col: "255,96,60", glow: "#ff5a3a", rim: "#ffc070", mote: "#ff8a50" }, { col: "255,236,190", glow: "#fff0c0", rim: "#fff4d8", mote: "#fff0c8" },
+  { col: "130,200,255", glow: "#7fd0ff", rim: "#d8f2ff", mote: "#c0ecff" }, { col: "120,255,190", glow: "#7dffc0", rim: "#dcffee", mote: "#c8ffe0" }, { col: "255,220,120", glow: "#ffd870", rim: "#fff6d0", mote: "#fff2b0" }];
 // lưỡi trăng khuyết: từ đuôi a0 tới đầu a1 (rad), bán kính R, dày w ở đầu, mảnh dần về đuôi; vẽ 3 lớp
 function crescent(R, a0, a1, w, C, al) {
   const N = 28, band = (Ro, ww, col, A) => {
@@ -1367,9 +1432,9 @@ function updateHud(dt) {
   $("bia").style.width = (st.stele / st.steleMax * 100) + "%"; $("biaT").textContent = `Trấn Thành Bia ${Math.ceil(st.stele)}`;
   $("stone").textContent = st.stone; $("kills").textContent = st.kills;
   const left = st.phase === "night" ? mobs.filter((m) => !m.dead).length + st.spawnQ.length : 0;
-  $("phase").innerHTML = st.phase === "day" ? `☀ Ngày · đêm ${st.night + 1} sau <b>${Math.ceil(st.phaseT)}s</b> <small>(Enter: vào đêm)</small>` : st.phase === "night" ? `🌑 Đêm ${st.night + 1}${ENDLESS() ? (st.night >= NIGHTS.length ? " · Vô tận" : " / " + NIGHTS.length) : " / " + NIGHTS.length} · <b>${Math.ceil(st.phaseT)}s</b> · còn ${left} quái` : "";
-  TC?.update({ cd: { q: hero.cd.q / HERO.cd.q, e: hero.cd.e / HERO.cd.e, r: hero.cd.r / HERO.cd.r, dash: hero.cd.dash / HERO.cd.dash }, day: st.phase === "day" && !st.over, kiep: xpFull() && !st.kiep, playing: st.phase !== "menu" && !st.over && !st.choosing && !st.talking && !DAO?.isOpen && !document.querySelector(".ov.show") });
-  for (const k of ["q", "e", "r", "dash"]) { const el = $("sk_" + k); const f = hero.cd[k] / HERO.cd[k]; el.style.setProperty("--cd", (f * 360) + "deg"); el.classList.toggle("ready", f <= 0); el.querySelector("i").textContent = f > 0 ? hero.cd[k].toFixed(1) : ""; }
+  $("phase").innerHTML = st.phase === "day" ? `☀ Nghỉ · đợt ${st.night + 1} sau <b>${Math.ceil(st.phaseT)}s</b> <small>(Enter: gọi sớm)</small>` : st.phase === "night" ? `⚔ Đợt ${st.night + 1}${ENDLESS() ? (st.night >= NIGHTS.length ? " · Vô tận" : " / " + NIGHTS.length) : " / " + NIGHTS.length} · <b>${Math.ceil(st.phaseT)}s</b> · còn ${left} quái` : "";
+  TC?.update({ cd: { q: hero.cd.q / HERO.cd.q, e: hero.cd.e / HERO.cd.e, r: hero.cd.r / HERO.cd.r, f: (hero.cd.f ?? 0) / HERO.cd.f, dash: hero.cd.dash / HERO.cd.dash }, day: st.phase === "day" && !st.over, kiep: xpFull() && !st.kiep, playing: st.phase !== "menu" && !st.over && !st.choosing && !st.talking && !DAO?.isOpen && !document.querySelector(".ov.show") });
+  for (const k of ["q", "e", "r", "f", "dash"]) { const el = $("sk_" + k); const f = (hero.cd[k] ?? 0) / HERO.cd[k]; el.style.setProperty("--cd", (f * 360) + "deg"); el.classList.toggle("ready", f <= 0); el.querySelector("i").textContent = f > 0 ? hero.cd[k].toFixed(1) : ""; }
   $("wpn").textContent = WEAPONS[hero.weapon].vi;
   $("name").firstChild.nodeValue = (st.realm ? FORMS[st.realm].vi + " " : "") + "Quỷ Cơ ";   // tên theo hình thái Lột Xác
   const need = needXp(), xp = Math.floor(st.xp ?? 0);
@@ -1404,6 +1469,7 @@ function input() {
     else if (e.code === "KeyQ") startAct("q");
     else if (e.code === "KeyE") startAct("e");
     else if (e.code === "KeyR") startAct("r");
+    else if (e.code === "KeyF") huyetPhe();
     else if (e.code === "Tab") e.preventDefault();
     else if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") Fm.pick(["hoa", "loi", "bang"][+e.code.slice(-1) - 1]);
     else if (e.code === "KeyG") startKiep();
@@ -1548,9 +1614,11 @@ function setNodes(mode) {
 // Đạo Điểm: mốc lần đầu -> báo "+N Đạo Điểm (K)" · áp chỉ số gốc (máu tướng, máu bia) theo chênh lệch để cộng điểm giữa trận cũng ăn ngay
 function daoPoint(kind, key, why, n = 1) {
   if (BOT && !flag("daobot")) return;
-  if (!daoGain(daoMode(), kind, key)) return;
+  // 09/12: tiểu cảnh + đợt vô tận cho điểm MỖI VÁN (không chỉ lần đầu); chương thắng / trùm vẫn chỉ lần đầu
+  const first = kind !== "wave" && daoGain(daoMode(), kind, key);
+  if (!first) { if (kind !== "sub" && kind !== "wave") return; daoAdd(daoMode(), n); }
   fx.num(hero.x, hero.z, `+${n} Đạo Điểm`, "#7dffa8", true, 3);
-  setTimeout(() => banner(`☯ +${n} Đạo Điểm`, `${why} lần đầu · bấm K để cộng`, 2.2), LX?.busy ? 6200 : 900);   // đang Lột Xác: báo sau thẻ tên
+  setTimeout(() => banner(`☯ +${n} Đạo Điểm`, `${why}${first ? " lần đầu" : ""} · bấm K để cộng`, 2.2), LX?.busy ? 6200 : 900);   // đang Lột Xác: báo sau thẻ tên
   log("ĐẠO ĐIỂM +", n, kind, key);
 }
 const daoApplied = { hp: 1, stele: 1 };
@@ -1652,6 +1720,7 @@ function botThink(dt) {
   else if (bd < 8 && bd > 3 && hero.cd.q <= 0) startAct("q");
   else if (bd < 12 && hero.cd.e <= 0) startAct("e");
   if (hero.hp < hero.maxHp * 0.3 && hero.cd.dash <= 0) dash();
+  if (hero.hp < hero.maxHp * 0.65 && !(hero.cd.f > 0) && near(hero.x, hero.z, 4, _near).length >= 3) huyetPhe();
   if (st.phase === "night" && xpFull() && hero.hp > hero.maxHp * 0.6) startKiep();
 }
 
@@ -1726,6 +1795,7 @@ async function boot() {
   const go = (ch = null) => {
     if (ch) {   // chế độ Truyện: thay bộ đêm, cảnh giới đã đạt, đồng môn; không bốc Thiên Tượng
       STORY = ch; NIGHTS.splice(0, NIGHTS.length, ...ch.nights);
+      for (const R of REALMS) if (R.sx) R.subs = R.sx;   // Truyện: tu vi như cũ (trang tải lại mỗi ván nên đổi thẳng)
       const sv = loadSave(), R0 = Math.max(ch.minRealm, sv.realm), S0 = R0 > sv.realm ? 0 : sv.sub;
       makeAllies(ch.allies); applyRealm(R0, S0);
       if (ch.steleMax) st.stele = st.steleMax = ch.steleMax;   // bia mạnh dần theo chương
@@ -1740,7 +1810,7 @@ async function boot() {
       if (RESUME) {   // tiếp tục ván đã lưu: chỉ số + Ngộ Đạo + công trình, vào ban ngày của đêm đã tới
         const R = RESUME; Object.assign(st, R.st); st.ngo = { ...R.ngo }; st.btQ = []; Object.assign(hero, R.hero); hero.hp = hero.maxHp; TRAIL_L = 0.2 * (1 + 0.12 * st.realm);
         TH?.sync(); CT.load(R.ct); $("realm").textContent = "· " + REALMS[st.realm].vi;
-        st.phase = "day"; st.phaseT = 35; banner("Tiếp tục ván", `Đêm ${st.night + 1} · ${REALMS[st.realm].vi} ${SUBS[st.sub]} · ${CT.list.length} công trình`, 3); log("NẠP VÁN đêm", st.night + 1, "tháp", CT.list.length);
+        st.phase = "day"; st.phaseT = 35; banner("Tiếp tục ván", `Đợt ${st.night + 1} · ${REALMS[st.realm].vi} ${SUBS[st.sub]} · ${CT.list.length} công trình`, 3); log("NẠP VÁN đêm", st.night + 1, "tháp", CT.list.length);
         if (STORY) reviveAllies();
       } else { st.phase = "day"; startDay(true); } log("THIÊN TƯỢNG", om.vi);
       if (flag("hx")) { hero.x = +flag("hx"); V.camX = hero.x; }

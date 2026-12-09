@@ -12,6 +12,10 @@ export const FORMS = [
   { vi: "Kim Giáp", han: "金甲凝元", sub: "Kiếm hoá kim quang · Kim Đan", wpn: "rgba(255,205,80,0.62)", glow: "#ffcf55", mote: "#ffe08a" },
   { vi: "Huyết Anh", han: "血嬰出世", sub: "Nguyên anh huyết hồng xuất khiếu · Nguyên Anh", wpn: "rgba(255,50,70,0.55)", glow: "#ff3a50", mote: "#ff7080" },
   { vi: "Pháp Tướng", han: "法相天地", sub: "Pháp tướng hiện thân sau lưng · Hoá Thần", wpn: "rgba(255,240,200,0.6)", glow: "#fff0c0", mote: "#fff4d8" },
+  // 09/12: 3 cảnh giới mới - pháp tướng đổi màu + to dần (pt / pt2 = màu bóng, sc = cỡ)
+  { vi: "Hư Thân", han: "虛空化身", sub: "Thân hoá hư không, pháp tướng lam · Luyện Hư", wpn: "rgba(130,205,255,0.62)", glow: "#7fd0ff", mote: "#c0ecff", pt: "#a8dcff", pt2: "#5aa0ff", sc: 2.1 },
+  { vi: "Thiên Nhân", han: "天人合一", sub: "Thiên nhân hợp nhất, pháp tướng ngọc bích · Hợp Thể", wpn: "rgba(120,255,190,0.62)", glow: "#7dffc0", mote: "#c8ffe0", pt: "#b0ffd8", pt2: "#50d090", sc: 2.3 },
+  { vi: "Kim Thân", han: "大乘金身", sub: "Đại Thừa kim thân bất hoại · Đại Thừa", wpn: "rgba(255,215,110,0.7)", glow: "#ffd870", mote: "#fff2b0", pt: "#fff0b0", pt2: "#ffc040", sc: 2.55 },
 ];
 const DUR = 2.5, BURST = 1.6;
 
@@ -41,13 +45,14 @@ export function initLotXac({ V, fx, sfx, st, hero, near, damage, setZoom, getZoo
 
   // ---- vẽ phía sau thân: pháp tướng, nguyên anh ----
   function drawBack(ctx, Sx, f, sx, sy, k, t) {
-    const R = st.realm ?? 0, kV = V.k, hy = V.hy;
+    const R = st.realm ?? 0, kV = V.k, hy = V.hy, FP = FORMS[Math.min(FORMS.length - 1, R)], sc = FP.sc ?? 1.9;
     if (R >= 4) {   // Pháp Tướng: bóng khổng lồ mờ đứng lùi sau, thở nhẹ
-      ctx.save(); ctx.globalCompositeOperation = "lighter";
-      const br = 1 + 0.03 * Math.sin(t * 1.6);
-      ctx.globalAlpha = 0.22 + 0.05 * Math.sin(t * 2.2);
-      drawChar(ctx, Sx, hero.anim, hero.dir, f, sx, sy - 0.45 * kV * V.gy, k * 1.9 * br, { tint: "#ffe2a0" });
-      ctx.globalAlpha = 0.08; drawChar(ctx, Sx, hero.anim, hero.dir, f, sx, sy - 0.45 * kV * V.gy, k * 2.05 * br, { tint: "#ffb860" });
+      // 09/12: vẽ thường (không "lighter") - nền tuyết ban ngày làm bóng cộng sáng thành mảng trắng; lớp ngoài màu đậm, lớp trong màu sáng
+      ctx.save();
+      const br = 1 + 0.03 * Math.sin(t * 1.6), y2 = sy - 0.45 * kV * V.gy;
+      ctx.globalAlpha = 0.16; drawChar(ctx, Sx, hero.anim, hero.dir, f, sx, y2, k * (sc + 0.15) * br, { tint: FP.pt2 ?? "#ffb860" });
+      ctx.globalAlpha = 0.26 + 0.05 * Math.sin(t * 2.2);
+      drawChar(ctx, Sx, hero.anim, hero.dir, f, sx, y2, k * sc * br, { tint: FP.pt2 ?? "#ffb860" });
       ctx.restore();
     }
     if (R === 3) {   // Huyết Anh: nguyên anh nhỏ bay lượn sau vai, làm theo động tác
@@ -66,7 +71,7 @@ export function initLotXac({ V, fx, sfx, st, hero, near, damage, setZoom, getZoo
 
   // ---- phủ lên thân: vân sáng theo nhịp, kén lột xác ----
   function drawFront(ctx, Sx, f, sx, sy, k, t) {
-    const R = st.realm ?? 0, F = FORMS[R], kV = V.k, hy = V.hy;
+    const R = st.realm ?? 0, F = FORMS[Math.min(FORMS.length - 1, R)], kV = V.k, hy = V.hy;
     if (R >= 1 && F.glow) {
       // nhịp đập: Quỷ Văn đập mạnh (vân chạy), Kim Giáp loé sáng quét qua, Huyết Anh / Pháp Tướng âm ỉ
       const p = R === 1 ? Math.pow((Math.sin(t * 3.2) + 1) / 2, 3) : R === 2 ? Math.max(0, 1 - ((t * 0.45) % 1) * 5) : (Math.sin(t * 2) + 1) / 2;
