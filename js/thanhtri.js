@@ -6,6 +6,7 @@
 //   CT.hover(sx, sy, wx, wz) · CT.isOpen() · CT.close() · CT.botBuild() · CT.list (các tháp đã dựng)
 
 import { dirOf } from "./sprites.js";
+import { drawTowerArt, drawUpBeam, TRIM } from "./towerart.js";
 
 export const MAXT = 10;
 const G = 1.12;   // mỗi tầng mạnh thêm 12 % (05/12: công trình yếu đi nhưng rẻ hơn)
@@ -16,9 +17,9 @@ export const TOWERS = {
     rows: [["⚔", "Sát thương", "dmg", 0], ["⏱", "", "rate", 2, "/giây"], ["◎", "Tầm", "range", 1, " m"]],
     skills: { 1: ["Đơn Tiễn", "bắn 1 tên"], 3: ["Song Tiễn", "bắn 2 mục tiêu cùng lúc"], 5: ["Hoả Tiễn", "tên cháy: thiêu quái 3 giây"], 7: ["Xuyên Tiễn", "tên xuyên qua cả hàng quái phía sau"], 10: ["Vạn Tiễn", "mỗi 8 giây mưa tên xuống chỗ quái đông nhất"] },
   },
-  phap: {
+  phap: {   // 10/12 người dùng: sát thương đơn phải thua Tháp Cung (tác dụng là đánh lan) -> gốc 17 còn 7 (tầng 10: 19/quả, Cung 22/mũi)
     vi: "Tháp Pháp", icon: "🔥", cost: 11, col: "#ff7a3a", desc: "cầu lửa nổ lan - trị quái đông",
-    stat: (t) => ({ dmg: 17 * G ** (t - 1), rate: 0.45 * (1 + 0.04 * (t - 1)), range: 8 + 0.3 * (t - 1), splash: (1.6 + 0.08 * (t - 1)) * (t >= 3 ? 1.4 : 1) }),
+    stat: (t) => ({ dmg: 7 * G ** (t - 1), rate: 0.45 * (1 + 0.04 * (t - 1)), range: 8 + 0.3 * (t - 1), splash: (1.6 + 0.08 * (t - 1)) * (t >= 3 ? 1.4 : 1) }),
     rows: [["⚔", "Sát thương", "dmg", 0], ["⏱", "", "rate", 2, "/giây"], ["◎", "Tầm", "range", 1, " m"], ["✸", "Nổ", "splash", 1, " m"]],
     skills: { 1: ["Hoả Cầu", "cầu lửa nổ lan"], 3: ["Bạo Hoả", "vùng nổ to hơn 40 %"], 5: ["Thiêu Địa", "chỗ nổ cháy tiếp 3 giây"], 7: ["Lôi Liên", "mỗi lần nổ phóng sét sang 3 quái gần"], 10: ["Thiên Hoả", "mỗi 10 giây thiên thạch rơi: nổ lớn + choáng"] },
   },
@@ -94,7 +95,7 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
       const T = targets(tw, S.range, t >= 3 ? 2 : 1); if (!T.length) return;
       tw.cd = 1 / (S.rate * (tw.haste ?? 1));
       for (const m of T) shots.push({ kind: "arrow", x: tw.x, z: tw.z, h: 3.1, sx: tw.x, sz: tw.z, m, dmg: S.dmg, fire: t >= 5, pierce: t >= 7 });
-      tw.aim = Math.atan2(T[0].z - tw.z, T[0].x - tw.x); sfx?.play("swish", { x: tw.x, z: tw.z });
+      tw.aim = Math.atan2(T[0].z - tw.z, T[0].x - tw.x); tw.kick = 1; sfx?.play("swish", { x: tw.x, z: tw.z });
     } else {
       if (t >= 10 && (tw.sk -= dt) <= 0) { const m = densest(tw, S.range + 3); if (m) { tw.sk = 10; falls.push({ x: m.x, z: m.z, t: 0, T: 0.8, dmg: S.dmg * 4 }); } else tw.sk = 0.5; }
       if (tw.cd > 0) return;
@@ -102,7 +103,7 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
       tw.cd = 1 / (S.rate * (tw.haste ?? 1));
       const lead = 0.5, tx = m.x - (m.def.speed ?? 1) * lead * 0.8, tz = m.z, d = Math.hypot(tx - tw.x, tz - tw.z);   // nhắm trước 1 chút (quái đi sang trái)
       shots.push({ kind: "fireball", x0: tw.x, z0: tw.z, tx, tz, t: 0, T: Math.max(0.35, d / 13), dmg: S.dmg, splash: S.splash, burnGround: t >= 5, chain: t >= 7 });
-      sfx?.play("fire", { x: tw.x, z: tw.z });
+      tw.kick = 1; sfx?.play("fire", { x: tw.x, z: tw.z });
     }
   }
   function boom(s) {   // cầu lửa chạm đất
@@ -120,7 +121,7 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
   function update(dt) {
     for (const tw of list) { tw.haste = 1;   // Linh Áp / Tụ Bảo: lò gần làm tháp bắn nhanh hơn
       for (const L of list) if (L.type === "lo" && L.t >= 7 && L !== tw && Math.hypot(L.x - tw.x, L.z - tw.z) <= 6) tw.haste = Math.max(tw.haste, L.t >= 10 ? 1.25 : 1.1); }
-    for (const tw of list) { tw.bob += dt; tw.flash = Math.max(0, tw.flash - dt * 2); tw.pulse = Math.max(0, (tw.pulse ?? 0) - dt * 1.5); fire(tw, dt); }
+    for (const tw of list) { tw.bob += dt; tw.flash = Math.max(0, tw.flash - dt * 2); tw.kick = Math.max(0, (tw.kick ?? 0) - dt * 4); tw.upT = Math.max(0, (tw.upT ?? 0) - dt); tw.pulse = Math.max(0, (tw.pulse ?? 0) - dt * 1.5); fire(tw, dt); }
     updateUnits(dt);
     for (let i = poisons.length - 1; i >= 0; i--) { const P = poisons[i]; P.t -= dt; P.acc = (P.acc ?? 0) + P.dps * dt;
       if (P.acc >= 3 && alive(P.m)) { hit(P.m, P.acc, { quiet: true }); P.acc = 0; if (Math.random() < 0.5) fx.sparks(P.m.x, P.m.z, 0.9, 2, "#9ee060", 2); }
@@ -230,113 +231,19 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
 
   // ---------- vẽ ----------
   const band = (t) => t >= 10 ? 4 : t >= 7 ? 3 : t >= 5 ? 2 : t >= 3 ? 1 : 0;   // màu trang trí theo mốc
-  const TRIM = ["#6a5a48", "#a8743a", "#b83a2a", "#e0b040", "#ffe27a"];
-  function drawTower(tw, ctx, t) {
-    const [sx, sy] = V.ts(tw.x, tw.z, 0), u = V.k, hm = sy - V.ts(tw.x, tw.z, 1)[1], b = band(tw.t), grow = 1 + (tw.t - 1) * 0.035;
+  function drawTower(tw, ctx, t) {   // hình vẽ ở towerart.js (10/12: cổ phong, 5 mốc hình theo tầng, ảnh đệm)
+    const [sx, sy] = V.ts(tw.x, tw.z, 0), u = V.k, hm = sy - V.ts(tw.x, tw.z, 1)[1], b = band(tw.t);
+    const top = drawTowerArt(ctx, tw, sx, sy, u, hm, t);
+    drawUpBeam(ctx, tw, sx, sy, u, hm);
     ctx.save();
-    if (b === 4) { const g = ctx.createRadialGradient(sx, sy - hm * 2, 0, sx, sy - hm * 2, u * 2.4); g.addColorStop(0, `rgba(255,220,120,${0.35 + Math.sin(t * 3) * 0.1})`); g.addColorStop(1, "rgba(255,200,90,0)"); ctx.fillStyle = g; ctx.fillRect(sx - u * 2.4, sy - hm * 2 - u * 2.4, u * 4.8, u * 4.8); }
-    ctx.fillStyle = "rgba(30,40,70,0.35)"; ctx.beginPath(); ctx.ellipse(sx + u * 0.2, sy + 2, u * 1.0, u * 0.36, 0, 0, 7); ctx.fill();
-    // bệ đá
-    const bw = u * 0.78, bh = hm * 0.9;
-    const gs = ctx.createLinearGradient(sx - bw, 0, sx + bw, 0); gs.addColorStop(0, "#3a404c"); gs.addColorStop(0.4, "#6a7280"); gs.addColorStop(1, "#2a2f38");
-    ctx.fillStyle = gs; ctx.beginPath(); ctx.moveTo(sx - bw, sy); ctx.lineTo(sx - bw * 0.8, sy - bh); ctx.lineTo(sx + bw * 0.8, sy - bh); ctx.lineTo(sx + bw, sy); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "rgba(15,18,24,0.6)"; ctx.lineWidth = 1; for (let k = 1; k < 3; k++) { const y = sy - bh * k / 3; ctx.beginPath(); ctx.moveTo(sx - bw * (1 - 0.2 * k / 3), y); ctx.lineTo(sx + bw * (1 - 0.2 * k / 3), y); ctx.stroke(); }
-    ctx.fillStyle = "#eef3f8"; ctx.fillRect(sx - bw * 0.82, sy - bh - 2, bw * 1.64, 3);
-    if (tw.type === "kiem" || tw.type === "cungthu" || tw.type === "bang" || tw.type === "lo") drawBuilding(tw, ctx, t, sx, sy - bh, u, hm, b, grow);
-    else if (tw.type === "cung") {
-      const top = sy - bh - hm * 1.25 * grow, pw = u * 0.62;
-      ctx.fillStyle = "#5a3e28"; ctx.fillRect(sx - pw * 0.8, top, pw * 0.25, sy - bh - top); ctx.fillRect(sx + pw * 0.55, top, pw * 0.25, sy - bh - top);   // 2 cột gỗ
-      ctx.strokeStyle = "#4a3220"; ctx.lineWidth = Math.max(1.5, u * 0.05); ctx.beginPath(); ctx.moveTo(sx - pw * 0.7, sy - bh); ctx.lineTo(sx + pw * 0.7, top + 4); ctx.moveTo(sx + pw * 0.7, sy - bh); ctx.lineTo(sx - pw * 0.7, top + 4); ctx.stroke();   // giằng chéo
-      ctx.fillStyle = "#6e4c30"; ctx.fillRect(sx - u * 0.75, top - u * 0.14, u * 1.5, u * 0.16);   // sàn
-      ctx.fillStyle = TRIM[b]; ctx.fillRect(sx - u * 0.75, top - u * 0.02, u * 1.5, Math.max(2, u * 0.04));
-      // cung thủ: thân tối + cung hướng về mục tiêu
-      const ay = top - u * 0.42, aim = tw.aim ?? Math.PI;
-      ctx.fillStyle = "#22262e"; ctx.beginPath(); ctx.ellipse(sx, ay + u * 0.12, u * 0.16, u * 0.26, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(sx, ay - u * 0.2, u * 0.1, 0, 7); ctx.fill();
-      ctx.strokeStyle = b >= 3 ? "#ffd870" : "#c09060"; ctx.lineWidth = Math.max(1.5, u * 0.04); ctx.beginPath(); ctx.arc(sx + Math.cos(aim) * u * 0.18, ay + Math.sin(aim) * u * 0.08, u * 0.24, aim - 1.2, aim + 1.2); ctx.stroke();
-      // mái
-      const ry = top - u * 0.95; ctx.fillStyle = b >= 3 ? "#5a2420" : "#3a2a22";
-      ctx.beginPath(); ctx.moveTo(sx - u * 0.95, ry + u * 0.35); ctx.quadraticCurveTo(sx, ry - u * 0.25, sx + u * 0.95, ry + u * 0.35); ctx.lineTo(sx + u * 0.75, ry + u * 0.2); ctx.lineTo(sx, ry - u * 0.35); ctx.lineTo(sx - u * 0.75, ry + u * 0.2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#eef3f8"; ctx.beginPath(); ctx.moveTo(sx - u * 0.7, ry + u * 0.17); ctx.lineTo(sx, ry - u * 0.33); ctx.lineTo(sx + u * 0.7, ry + u * 0.17); ctx.lineTo(sx, ry - u * 0.2); ctx.closePath(); ctx.fill();   // tuyết trên mái
-      ctx.strokeStyle = TRIM[b]; ctx.lineWidth = Math.max(1, u * 0.03); ctx.beginPath(); ctx.moveTo(sx - u * 0.95, ry + u * 0.35); ctx.quadraticCurveTo(sx, ry - u * 0.25, sx + u * 0.95, ry + u * 0.35); ctx.stroke();
-      ctx.strokeStyle = "#4a3220"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx - u * 0.6, top - u * 0.12); ctx.lineTo(sx - u * 0.6, ry + u * 0.28); ctx.moveTo(sx + u * 0.6, top - u * 0.12); ctx.lineTo(sx + u * 0.6, ry + u * 0.28); ctx.stroke();
-      if (b >= 2) for (const s2 of [-1, 1]) { const fx0 = sx + s2 * u * 0.95, fy = ry + u * 0.35, w = Math.sin(t * 4 + s2) * u * 0.06;   // cờ đỏ / vàng
-        ctx.strokeStyle = "#3a2a22"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx0, fy); ctx.lineTo(fx0, fy - u * 0.7); ctx.stroke();
-        ctx.fillStyle = b >= 3 ? "#e0b040" : "#b83a2a"; ctx.beginPath(); ctx.moveTo(fx0, fy - u * 0.7); ctx.lineTo(fx0 + s2 * u * 0.4, fy - u * 0.6 + w); ctx.lineTo(fx0, fy - u * 0.45); ctx.fill(); }
-    } else {
-      const th = hm * 1.9 * grow, tw0 = u * 0.5, top = sy - bh - th;
-      const gt = ctx.createLinearGradient(sx - tw0, 0, sx + tw0, 0); gt.addColorStop(0, "#3a3648"); gt.addColorStop(0.4, "#6a6478"); gt.addColorStop(1, "#28242f");
-      ctx.fillStyle = gt; ctx.fillRect(sx - tw0, top, tw0 * 2, th); ctx.beginPath(); ctx.ellipse(sx, sy - bh, tw0, tw0 * 0.3, 0, 0, Math.PI); ctx.fill();
-      ctx.strokeStyle = "rgba(15,14,20,0.5)"; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { const y = top + th * k / 4; ctx.beginPath(); ctx.ellipse(sx, y, tw0, tw0 * 0.18, 0, 0, Math.PI); ctx.stroke(); }
-      const glow = 0.6 + Math.sin(t * 5 + tw.x) * 0.25 + tw.flash;   // cửa sổ sáng
-      ctx.fillStyle = `rgba(255,${150 + b * 20},60,${Math.min(1, glow)})`; ctx.fillRect(sx - u * 0.08, top + th * 0.3, u * 0.16, u * 0.26); ctx.fillRect(sx - u * 0.08, top + th * 0.65, u * 0.16, u * 0.22);
-      ctx.fillStyle = TRIM[b]; ctx.fillRect(sx - tw0 - 2, top - 2, tw0 * 2 + 4, Math.max(3, u * 0.06));
-      // mái nhọn
-      ctx.fillStyle = b >= 3 ? "#3a2260" : "#2a2a44"; ctx.beginPath(); ctx.moveTo(sx - tw0 * 1.35, top); ctx.lineTo(sx, top - u * 1.25); ctx.lineTo(sx + tw0 * 1.35, top); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#eef3f8"; ctx.beginPath(); ctx.moveTo(sx - tw0 * 0.5, top - u * 0.78); ctx.lineTo(sx, top - u * 1.25); ctx.lineTo(sx + tw0 * 0.25, top - u * 0.9); ctx.closePath(); ctx.fill();
-      // ngọc lửa trên đỉnh (tầng 7+: tím trắng có tia sét)
-      const oy = top - u * 1.45 + Math.sin(tw.bob * 2) * u * 0.06, orr = u * (0.13 + b * 0.025), oc = b >= 3 ? "200,170,255" : "255,140,50";
-      const go = ctx.createRadialGradient(sx, oy, 0, sx, oy, orr * 3); go.addColorStop(0, `rgba(255,250,235,1)`); go.addColorStop(0.3, `rgba(${oc},0.9)`); go.addColorStop(1, `rgba(${oc},0)`);
-      ctx.fillStyle = go; ctx.beginPath(); ctx.arc(sx, oy, orr * 3, 0, 7); ctx.fill();
-      if (b >= 2) { ctx.strokeStyle = `rgba(${oc},0.7)`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(sx, oy, u * 0.45, u * 0.12, 0, tw.bob * 2, tw.bob * 2 + 4.5); ctx.stroke(); }   // vòng phù văn xoay
-    }
-    if (tw.hitT > 0 && tw.hp < towerHp(tw)) { tw.hitT -= 1 / 60; const w = u * 1.2, y = sy - bh - hm * 2.6;   // thanh máu khi đang bị đánh
+    if (tw.hitT > 0 && tw.hp < towerHp(tw)) { tw.hitT -= 1 / 60; const w = u * 1.2, y = top - 8;   // thanh máu khi đang bị đánh
       ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(sx - w / 2, y, w, 5); ctx.fillStyle = "#e0a040"; ctx.fillRect(sx - w / 2, y, w * Math.max(0, tw.hp / towerHp(tw)), 5); }
-    // huy hiệu tầng
-    const bx = sx + bw * 0.95, by = sy - bh * 0.35, br = Math.max(8, u * 0.17);
-    ctx.fillStyle = "rgba(14,12,16,0.85)"; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill(); ctx.strokeStyle = TRIM[b]; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = b >= 3 ? "#ffe9a0" : "#f0e0c8"; ctx.font = `bold ${Math.round(br * 1.15)}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tw.t, bx, by + 1);
+    // huy hiệu tầng: thẻ bài lục giác viền theo cấp
+    const bx = sx + u * 0.85, by = sy - hm * 0.3, br = Math.max(8, u * 0.17);
+    ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(bx + Math.cos(a) * br, by + Math.sin(a) * br); } ctx.closePath();
+    ctx.fillStyle = "rgba(14,12,16,0.88)"; ctx.fill(); ctx.strokeStyle = TRIM[b]; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = b >= 3 ? "#ffe9a0" : "#f0e0c8"; ctx.font = `bold ${Math.round(br * 1.1)}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tw.t, bx, by + 1);
     ctx.restore();
-  }
-  function drawBuilding(tw, ctx, t, sx, sy, u, hm, b, grow) {
-    const snowCap = (x0, x1, y0, yTop) => { ctx.fillStyle = "#eef3f8"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo((x0 + x1) / 2, yTop); ctx.lineTo(x1, y0); ctx.lineTo((x0 + x1) / 2, yTop + (y0 - yTop) * 0.45); ctx.closePath(); ctx.fill(); };
-    const flag = (x, y, col) => { const w = Math.sin(t * 4 + tw.x) * u * 0.06; ctx.strokeStyle = "#3a2a22"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - u * 0.9); ctx.stroke();
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - u * 0.9); ctx.lineTo(x + u * 0.45, y - u * 0.8 + w); ctx.lineTo(x, y - u * 0.62); ctx.fill(); };
-    if (tw.type === "kiem") {   // nhà gỗ, mái đỏ sẫm, 2 kiếm chéo trên vách
-      const w = u * 0.7 * grow, h = hm * 1.1 * grow, top = sy - h;
-      const g = ctx.createLinearGradient(sx - w, 0, sx + w, 0); g.addColorStop(0, "#4a3422"); g.addColorStop(0.45, "#7a5634"); g.addColorStop(1, "#3a2818");
-      ctx.fillStyle = g; ctx.fillRect(sx - w, top, w * 2, h);
-      ctx.strokeStyle = "rgba(20,12,6,0.55)"; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(sx - w, top + h * k / 4); ctx.lineTo(sx + w, top + h * k / 4); ctx.stroke(); }
-      ctx.fillStyle = "#1a120c"; ctx.fillRect(sx - u * 0.16, sy - h * 0.55, u * 0.32, h * 0.55);   // cửa
-      ctx.strokeStyle = b >= 3 ? "#ffe08a" : "#c8d0dc"; ctx.lineWidth = Math.max(1.5, u * 0.045);   // kiếm chéo
-      ctx.beginPath(); ctx.moveTo(sx - w * 0.75, top + h * 0.15); ctx.lineTo(sx - w * 0.3, top + h * 0.45); ctx.moveTo(sx - w * 0.3, top + h * 0.15); ctx.lineTo(sx - w * 0.75, top + h * 0.45); ctx.stroke();
-      const ry = top - u * 0.55; ctx.fillStyle = b >= 3 ? "#6a1c1a" : "#4a2a24";
-      ctx.beginPath(); ctx.moveTo(sx - w * 1.3, top + u * 0.05); ctx.lineTo(sx, ry); ctx.lineTo(sx + w * 1.3, top + u * 0.05); ctx.closePath(); ctx.fill(); snowCap(sx - w * 1.1, sx + w * 1.1, top - u * 0.02, ry);
-      ctx.fillStyle = TRIM[b]; ctx.fillRect(sx - w * 1.3, top, w * 2.6, Math.max(2, u * 0.04));
-      flag(sx + w * 1.1, top, b >= 3 ? "#e0b040" : "#4a70c8");
-    } else if (tw.type === "cungthu") {   // lều vải + bia tập bắn
-      const w = u * 0.8 * grow, h = hm * 1.5 * grow, top = sy - h;
-      const g = ctx.createLinearGradient(sx - w, 0, sx + w, 0); g.addColorStop(0, "#8a7a5a"); g.addColorStop(0.5, "#d8c8a0"); g.addColorStop(1, "#6a5a40");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx - w, sy); ctx.lineTo(sx, top); ctx.lineTo(sx + w, sy); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(90,60,30,0.5)"; ctx.lineWidth = 1; for (const f of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(sx, top); ctx.lineTo(sx + w * f, sy); ctx.stroke(); }
-      ctx.fillStyle = "#2a1c10"; ctx.beginPath(); ctx.moveTo(sx - w * 0.22, sy); ctx.lineTo(sx, sy - h * 0.5); ctx.lineTo(sx + w * 0.22, sy); ctx.fill();
-      snowCap(sx - w * 0.45, sx + w * 0.45, top + h * 0.35, top);
-      ctx.fillStyle = TRIM[b]; ctx.beginPath(); ctx.arc(sx, top, Math.max(2, u * 0.06), 0, 7); ctx.fill();
-      const bx = sx + w * 1.15, by = sy - u * 0.45, br = u * 0.3;   // bia tập bắn
-      ctx.strokeStyle = "#4a3220"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, sy); ctx.stroke();
-      for (const [rr, c] of [[1, "#f0e8d8"], [0.7, "#b83a2a"], [0.42, "#f0e8d8"], [0.18, "#b83a2a"]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(bx, by, br * rr, br * rr * 1.1, 0, 0, 7); ctx.fill(); }
-      flag(sx - w * 0.95, sy - u * 0.1, b >= 3 ? "#e0b040" : "#6aa040");
-    } else if (tw.type === "bang") {   // cụm băng tinh trên trận đài, vòng phù văn xoay
-      const p = tw.pulse ?? 0, h = hm * 1.6 * grow;
-      ctx.strokeStyle = `rgba(150,220,255,${0.35 + p * 0.5})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx, sy, u * 0.85, u * 0.28, 0, tw.bob, tw.bob + 5.2); ctx.stroke();
-      const g0 = ctx.createRadialGradient(sx, sy - h * 0.5, 0, sx, sy - h * 0.5, u * (1.1 + b * 0.12)); g0.addColorStop(0, `rgba(170,230,255,${0.35 + p * 0.3})`); g0.addColorStop(1, "rgba(170,230,255,0)");
-      ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(sx, sy - h * 0.5, u * (1.1 + b * 0.12), 0, 7); ctx.fill();
-      for (const [dx, hh, ww] of [[-0.32, 0.6, 0.16], [0.3, 0.7, 0.15], [0, 1, 0.22]]) { const x = sx + dx * u, y0 = sy - u * 0.05, yt = y0 - h * hh, wd = u * ww;
-        const g = ctx.createLinearGradient(x - wd, 0, x + wd, 0); g.addColorStop(0, "#5aa8d8"); g.addColorStop(0.5, "#e8f8ff"); g.addColorStop(1, "#3a88c0");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, yt); ctx.lineTo(x + wd, y0 - h * hh * 0.35); ctx.lineTo(x, y0); ctx.lineTo(x - wd, y0 - h * hh * 0.35); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, yt); ctx.lineTo(x, y0); ctx.stroke(); }
-      if (b >= 2) { ctx.fillStyle = TRIM[b]; for (let k = 0; k < 3; k++) { const a = tw.bob * 1.5 + k * 2.09; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * u * 0.6, sy - h * 0.55 + Math.sin(a) * u * 0.2, Math.max(1.5, u * 0.04), 0, 7); ctx.fill(); } }
-    } else {   // lò linh thạch: lò đá tròn, miệng lò xanh sáng, linh thạch nổi trên đỉnh
-      const w = u * 0.62 * grow, h = hm * 1.05 * grow, top = sy - h, glow = 0.55 + Math.sin(t * 3 + tw.x) * 0.2 + (tw.flash ?? 0);
-      const g = ctx.createLinearGradient(sx - w, 0, sx + w, 0); g.addColorStop(0, "#3a3e48"); g.addColorStop(0.45, "#707888"); g.addColorStop(1, "#2a2e36");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx - w, sy); ctx.lineTo(sx - w * 0.9, top + u * 0.1); ctx.quadraticCurveTo(sx, top - u * 0.45, sx + w * 0.9, top + u * 0.1); ctx.lineTo(sx + w, sy); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = `rgba(120,240,255,${Math.min(1, glow)})`; ctx.beginPath(); ctx.ellipse(sx, sy - h * 0.38, u * 0.2, u * 0.16, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#eef3f8"; ctx.beginPath(); ctx.ellipse(sx, top - u * 0.08, w * 0.6, u * 0.1, 0, Math.PI, 0); ctx.fill();
-      const cy = top - u * 0.75 + Math.sin(tw.bob * 2) * u * 0.08, cr = u * (0.16 + b * 0.03);
-      const gc = ctx.createRadialGradient(sx, cy, 0, sx, cy, cr * 3.2); gc.addColorStop(0, "rgba(220,255,255,0.9)"); gc.addColorStop(0.35, "rgba(110,230,255,0.6)"); gc.addColorStop(1, "rgba(110,230,255,0)");
-      ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(sx, cy, cr * 3.2, 0, 7); ctx.fill();
-      ctx.fillStyle = "#9ff4ff"; ctx.beginPath(); ctx.moveTo(sx, cy - cr * 1.4); ctx.lineTo(sx + cr, cy); ctx.lineTo(sx, cy + cr * 1.4); ctx.lineTo(sx - cr, cy); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = TRIM[b]; ctx.fillRect(sx - w, sy - u * 0.08, w * 2, Math.max(2, u * 0.05));
-    }
   }
   function drawUnits(u0, ctx, t) {
     if (u0.dead) return; const [sx, sy] = V.ts(u0.x, u0.z, 0);
@@ -390,7 +297,7 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
   // ---------- chọn ô / bảng ----------
   function pick(sx, sy, wx, wz) {
     for (const s of map.slots) { if (!s.tw) continue; const [bx, by] = V.ts(s.x, s.z, 0), hm = by - V.ts(s.x, s.z, 1)[1];   // tháp cao: bấm vào thân tháp
-      if (Math.abs(sx - bx) < V.k * 0.85 && sy < by + 6 && sy > by - hm * 4.6) return s; }
+      if (Math.abs(sx - bx) < V.k * 0.85 && sy < by + 6 && sy > by - hm * 5.6) return s; }
     let b = null, bd = 1.45; for (const s of map.slots) { const d = Math.hypot(s.x - wx, (s.z - wz) * 1.2); if (d < bd) { bd = d; b = s; } } return b;
   }
   const el = document.createElement("div"); el.id = "ctMenu"; document.body.appendChild(el);
@@ -476,15 +383,16 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
   let quiet = false;   // dựng sẵn để thử: không hiệu ứng / báo
   function build(s, type) {
     const T = TOWERS[type]; if (!s || s.tw || st.stone < T.cost) return false;
-    st.stone -= T.cost; s.tw = { type, t: 1, x: s.x, z: s.z, cd: 0.5, sk: 3, bob: Math.random() * 6, flash: 1, spent: T.cost, slot: s }; list.push(s.tw);
+    st.stone -= T.cost; s.tw = { type, t: 1, x: s.x, z: s.z, cd: 0.5, sk: 3, bob: Math.random() * 6, flash: 1, upT: 0.9, spent: T.cost, slot: s }; list.push(s.tw);
     if (T.unit) { s.tw.rally = { x: s.x, z: Math.sign(s.z) * (T.unit === "cung" ? 1.9 : 0.9) }; syncUnits(s.tw); }
     if (!quiet) { fx.dust(s.x, s.z, 14, 1.2, "rgba(200,210,225,"); fx.ring(s.x, s.z, 1.6, "rgba(255,220,140,", 0.5, 4); sfx?.play("rock", { x: s.x, z: s.z }); }
     log("XÂY", T.vi, "ô", s.id); return true;
   }
   function upgrade(s) {
     const tw = s?.tw; if (!tw || tw.t >= MAXT) return false; const c = upCost(tw.type, tw.t); if (st.stone < c) return false;
-    st.stone -= c; tw.spent += c; tw.t++; tw.flash = 1; syncUnits(tw);
+    st.stone -= c; tw.spent += c; tw.t++; tw.flash = 1; tw.upT = 1.1; syncUnits(tw);
     if (quiet) return true;
+    fx.rocks(s.x, s.z, 10, 0.8); fx.dust(s.x, s.z, 10, 1.2, "rgba(220,215,200,");   // đá vụn bay khi lên tầng (cột sáng: drawUpBeam)
     fx.ring(s.x, s.z, 2, "rgba(255,215,110,", 0.6, 5); fx.sparks(s.x, s.z, 2.5, 16, "#ffe08a", 5); fx.num(s.x, s.z, "Tầng " + tw.t, "#ffd860", true, 4); sfx?.play("levelUp", { x: s.x, z: s.z });
     const sk = TOWERS[tw.type].skills[tw.t]; if (sk) banner(`${TOWERS[tw.type].icon} ${TOWERS[tw.type].vi} tầng ${tw.t}: ${sk[0]}`, sk[1], 2.2);
     log("NÂNG", TOWERS[tw.type].vi, "tầng", tw.t); return true;

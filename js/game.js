@@ -579,15 +579,18 @@ const SHELLS = [];
 function updateShells(dt) {
   if (STORY?.storm && st.phase === "night" && !hero.dead && (st.stormT = (st.stormT ?? 3) - dt) <= 0) { st.stormT = Math.max(1.2, 2.6 - st.night * 0.2);
     const a = Math.random() * 6.28, r = 1.5 + Math.random() * 6; SHELLS.push({ x: hero.x + Math.cos(a) * r, z: hero.z + Math.sin(a) * r, t: 1, t0: 1, dmg: 30, set: true }); }
-  for (const b of mobs) if (b.def.artillery && !b.dead && b.state !== "spawn" && (b.artT = (b.artT ?? 4) - dt) <= 0) { b.artT = 6.5;
-    for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = i ? 1.5 + Math.random() * 4 : 0.3; SHELLS.push({ x: hero.x + Math.cos(a) * r, z: hero.z + Math.sin(a) * r, t: 1.2 + i * 0.15, dmg: b.def.dmg * 0.8 }); }
+  // 10/12: pháo chỉ bắn khi tướng trong 18 m quanh trùm (trước: bắn tới mọi nơi), không quả nào rơi ngay chân, lướt né tránh được, nhẹ hơn (0,8 -> 0,55)
+  for (const b of mobs) if (b.def.artillery && !b.dead && b.state !== "spawn" && (b.artT = (b.artT ?? 4) - dt) <= 0) {
+    if (hero.dead || Math.hypot(hero.x - b.x, hero.z - b.z) > 18) { b.artT = 0.5; continue; }
+    b.artT = 6.5;
+    for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = 1.5 + Math.random() * 3.5; SHELLS.push({ x: hero.x + Math.cos(a) * r, z: hero.z + Math.sin(a) * r, t: 1.2 + i * 0.15, dmg: b.def.dmg * 0.55, dodge: true }); }
     sfx?.play("horn", { x: b.x, z: b.z }); }
   for (let i = SHELLS.length - 1; i >= 0; i--) { const q = SHELLS[i]; if ((q.t -= dt) > 0) continue; SHELLS.splice(i, 1);
     if (q.set) { fx.bolt(q.x + 0.5, q.z - 2, 14, q.x, q.z, 0, "#f2ecff", 0.35, 6); fx.ring(q.x, q.z, 1.8, "rgba(200,180,255,", 0.4, 6); fx.decalScorch(q.x, q.z, 1.2); fx.flash("#d8ccff", 0.12); sfx?.play("thunder", { x: q.x, z: q.z });
       if (!hero.dead && hero.dashT <= 0 && Math.hypot(hero.x - q.x, hero.z - q.z) < 1.8) hurtHero(q.dmg * mobDmg(), q.x, q.z);
       for (const m of near(q.x, q.z, 1.8, [])) if (!m.def.boss) damage(m, 160, { canCrit: false, elem: "loi", stun: 0.5, fromX: q.x, fromZ: q.z, kb: 2 }); continue; }
     fx.ring(q.x, q.z, 1.8, "rgba(255,150,60,", 0.4, 6); fx.dust(q.x, q.z, 10, 1); fx.decalScorch(q.x, q.z, 1.2); fx.sparks(q.x, q.z, 0.3, 12, "#ffb060", 7); fx.shake(5); sfx?.play("explosion", { x: q.x, z: q.z });
-    if (!hero.dead && Math.hypot(hero.x - q.x, hero.z - q.z) < 1.8) hurtHero(q.dmg * mobDmg(), q.x, q.z);
+    if (!hero.dead && !(q.dodge && hero.dashT > 0) && Math.hypot(hero.x - q.x, hero.z - q.z) < 1.8) hurtHero(q.dmg * mobDmg(), q.x, q.z);
     for (const m of near(q.x, q.z, 1.8, [])) if (!m.def.boss) damage(m, 40, { canCrit: false, quiet: true, src: "foe", fromX: q.x, fromZ: q.z, kb: 3 }); }
 }
 // HẢI LONG MA: lặn (không đánh được) -> báo vòng sóng dưới chân tướng 1 s -> trồi lên cắn (vòng 3 m) -> nổi 5,5 s, mỗi 1,7 s phun cột nước (vạch 0,8 s, trúng trận nhãn thì phá) -> lặn lại
