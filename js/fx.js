@@ -36,7 +36,8 @@ export function createFx(V, ground) {
       for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(1.5, 4.5);
         add({ kind: "shard", x, z, h: rnd(0.3, 1.2), vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vh: rnd(1, 4), life: rnd(0.4, 0.8), max: 0.8, size: rnd(2, 4), col, grav: 12, rot: Math.random() * 6 }); }
     },
-    dust(x, z, n = 10, r = 1, col = "rgba(90,70,60,") {
+    dustCol: "rgba(90,70,60,",   // 12/12: game đặt theo vùng (tuyết trắng, cát vàng, tro đỏ...)
+    dust(x, z, n = 10, r = 1, col = F.dustCol) {
       for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(1, 3.5) * r;
         add({ kind: "dust", x, z, h: 0.1, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vh: rnd(0.2, 1), life: rnd(0.5, 0.9), max: 0.9, size: rnd(6, 14), col, grav: 0, drag: 2.5 }); }
     },
@@ -69,7 +70,10 @@ export function createFx(V, ground) {
     shake(a) { shakeA = Math.min(26, Math.max(shakeA, a)); },
     flash(col, a) { flashC = col; flashA = Math.max(flashA, a); },
     decalBlood(x, z, s = 1) { ground.decal((g, px, py, k) => { const r = s * k * rnd(0.025, 0.06); g.fillStyle = `rgba(${55 + Math.random() * 30 | 0},4,8,${0.3 + Math.random() * 0.25})`;
-      g.beginPath(); g.ellipse(px, py, r * rnd(1, 2.2), r * rnd(0.5, 0.9), rnd(-0.4, 0.4), 0, 7); g.fill(); }, x, z); },
+      g.beginPath(); g.ellipse(px, py, r * rnd(1, 2.2), r * rnd(0.5, 0.9), rnd(-0.4, 0.4), 0, 7); g.fill();
+      // 12/12: giọt bắn văng quanh + đốm sáng ướt (máu trông tươi trên nền mới)
+      for (let i = 0, n = 2 + Math.random() * 4 | 0; i < n; i++) { const a = Math.random() * 6.3, d = r * rnd(1.4, 3); g.beginPath(); g.ellipse(px + Math.cos(a) * d, py + Math.sin(a) * d * 0.55, r * rnd(0.12, 0.3), r * rnd(0.08, 0.18), a, 0, 7); g.fill(); }
+      if (r > 1.5) { g.fillStyle = "rgba(255,120,120,0.18)"; g.beginPath(); g.ellipse(px - r * 0.3, py - r * 0.2, r * 0.4, r * 0.15, 0, 0, 7); g.fill(); } }, x, z); },
     decalPool(x, z, s = 1) { ground.decal((g, px, py, k) => { for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(45,3,6,${0.18 + Math.random() * 0.14})`; g.beginPath(); g.ellipse(px + rnd(-0.3, 0.3) * k * s, py + rnd(-0.15, 0.15) * k * s, rnd(0.2, 0.4) * k * s, rnd(0.1, 0.2) * k * s, rnd(-0.3, 0.3), 0, 7); g.fill(); } }, x, z); },
     decalCrack(x, z, r = 3) { ground.decal((g, px, py, k) => {
       g.strokeStyle = "rgba(20,8,8,0.32)"; g.lineWidth = 1.1;

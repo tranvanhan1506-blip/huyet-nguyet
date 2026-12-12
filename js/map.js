@@ -3,10 +3,12 @@
 //   Ô xây (slots) rải theo cụm hai bên đường - bước 2 dựng công trình lên đó.
 //   Mặt đất vẽ 1 lần ra tấm canvas (đã nén chiều sâu theo góc chéo), vết máu / nứt vẽ thẳng lên tấm đó; đồ trang trí vẽ sẵn từng tấm nhỏ.
 //   const M = createMap(V, seed, theme) -> { rifts, slots, decor, ground: { decal }, drawGround, drawSnow, ... } · drawStele(ctx, x, y, k, hp01, flash, t)
+import { paintGround, PAL } from "./nendat.js";
+import { makeBackdrop, makeWeather, drawRift, drawProp, BK } from "./canh.js";
 export const X_MIN = -12, X_MAX = 176, HALF_H = 11;     // bãi: x -12..176 (188 m), z -11..11 (m)
 export const LANE_Z = 2.4;                               // nửa bề rộng con đường
 export const HALF_W = (X_MAX - X_MIN) / 2;               // giữ tên cũ cho mã khác
-const GK = 32;                                           // px / m của tấm đất
+const GK = matchMedia("(pointer: coarse)").matches ? 32 : 40;   // px / m của tấm đất (12/12: máy tính nét hơn 40, điện thoại giữ 32 cho nhẹ)
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -14,23 +16,39 @@ function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 10139
 //   (chế độ Truyện đang tạm khoá - các vùng dùng chung bố cục đường ngang, chỉ khác màu + đồ trang trí)
 export const THEMES = {
   lang: { vi: "Làng Thanh Thạch", snow: true },   // nền tuyết (mục 9): đỡ rối mắt, quái / máu nổi trên nền trắng
-  coc: { vi: "Tử Vân Cốc", tint: ["#9058e0", 0.34], decor: { crystal: 24 }, night: "22,12,34" },
-  hem: { vi: "Hẻm Nanh Heo", tint: ["#c25a2a", 0.42], decor: { spike: 30 }, night: "30,12,10" },
+  coc: { vi: "Tử Vân Cốc", tint: ["#9058e0", 0.34], decor: { crystal: 24, tree: 10 }, night: "22,12,34" },
+  hem: { vi: "Hẻm Nanh Heo", tint: ["#c25a2a", 0.42], decor: { spike: 30, tree: 16 }, night: "30,12,10" },
   hai: { vi: "Biển Tinh Hải", tint: ["#3a86b0", 0.3], decor: { tree: 0 }, night: "8,18,32" },
   thiet: { vi: "Thiết Vương quốc", tint: ["#8890a8", 0.28], decor: { tree: 0, pylon: 24 }, night: "16,16,20" },
   long: { vi: "Long Uyên", tint: ["#b03a18", 0.36], decor: { tree: 0, spike: 22 }, night: "34,10,6" },
   dai: { vi: "Phi Thăng Đài", tint: ["#e0d0a0", 0.26], decor: { tree: 0, pillar: 30 }, lift: 34, night: "18,14,40" },
 };
-export function createMap(V, seed = 7, T = THEMES.lang) {
+// 12/12: props = ảnh đồ vật 3D (canh.js loadCanh) - nhà / tháp / cây thật / tường thành dọc mép xa, cây nhỏ / tinh thể rải 2 bên
+// [tên ảnh, cỡ (x m thật), nhuộm màu?] · top: hàng sau (mép xa) · side: rải thưa 2 bên đường
+const PROPS_OF = {   // số thứ 2 = CAO bao nhiêu mét trên bãi (không phải tỉ lệ)
+  lang: { top: [["nha1", 5.5], ["nha2", 6.5], ["nha3", 5.5], ["thap", 10], ["tuong", 4.2]], side: [] },
+  coc: { top: [["lieu", 7, ["#8a50e0", 0.45]], ["thap", 9, ["#5a3a9a", 0.35]], ["lieu", 6, ["#8a50e0", 0.45]]], side: [["lieu", 4, ["#8a50e0", 0.6]]], ns: 6 },
+  hem: { top: [["cay1", 6.5, ["#a04a20", 0.3]], ["cay2", 6, ["#a04a20", 0.3]], ["gocthap", 7, ["#c06040", 0.4]]], side: [["cay2", 4, ["#a04a20", 0.3]]], ns: 8 },
+  hai: { top: [["dua", 7.5], ["nha3", 5.5], ["dua", 6.5]], side: [["dua", 5]], ns: 10 },
+  thiet: { top: [["tuong", 4.5, ["#7080a0", 0.4]], ["gocthap", 7, ["#7080a0", 0.4]], ["cong", 6.5, ["#7080a0", 0.4]]], side: [] },
+  dai: { top: [["thap", 10], ["dien", 7], ["thap", 8]], side: [["lieu", 4, ["#fff0d0", 0.25]]], ns: 6 },
+  long: { top: [["gocthap", 7, ["#c05030", 0.4]], ["tuong", 4.5, ["#c05030", 0.4]], ["gocthap", 6, ["#c05030", 0.4]]], side: [] },   // đồn luỹ cháy sém (cây xanh lạc màu nên bỏ)
+};
+export function createMap(V, seed = 7, T = THEMES.lang, props = {}) {
+  const key = Object.keys(THEMES).find((k) => THEMES[k] === T) ?? "lang"; T.key = key;
+  const NEW = !T.snow && !!PAL[key];   // vùng có bảng màu mới (nendat.js) - Làng tuyết giữ cách vẽ cũ
   const R = rng(seed), gy = V.gy, S = !!T.snow, DC = { pillar: 12, tree: 46, grave: 6, boulder: 14, ...(T.decor ?? {}) };
   const LEN = X_MAX - X_MIN, cw = Math.round(LEN * GK), ch = Math.round(HALF_H * 2 * GK * gy);
   const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
   const g = cv.getContext("2d");
+  const gcv = document.createElement("canvas"); gcv.width = cw; gcv.height = ch; const glow = gcv.getContext("2d");   // lớp phát sáng (phù văn, dung nham) - vẽ cộng sáng nhấp nháy
   const P = (x, z) => [(x - X_MIN) * GK, (z + HALF_H) * GK * gy];    // m -> px tấm đất
   const rx = () => X_MIN + R() * LEN, rz = () => (R() * 2 - 1) * HALF_H;
   const blob = (px, py, r, col, sx = 1.4) => { const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, "0)"));
     g.save(); g.translate(px, py); g.scale(sx, gy); g.translate(-px, -py); g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.restore(); };
 
+  if (NEW) paintGround({ g, glow, P, R, cw, ch, GK, gy, T, X0: X_MIN, X1: X_MAX, HH: HALF_H, LANE: LANE_Z });
+  else {
   // ---- NỀN: tuyết trắng xanh (vùng khác: đất đá tối) - phía xa (trên) hơi lam / tối hơn ----
   { const bg = g.createLinearGradient(0, 0, 0, ch);
     if (S) { bg.addColorStop(0, "#b7c4d5"); bg.addColorStop(0.4, "#d3dde8"); bg.addColorStop(1, "#e7eef5"); } else { bg.addColorStop(0, "#1c1a21"); bg.addColorStop(0.35, "#25232b"); bg.addColorStop(1, "#302c34"); }
@@ -67,6 +85,7 @@ export function createMap(V, seed = 7, T = THEMES.lang) {
   // sân tuyết nén quanh bia (không lát gạch)
   blob(...P(0, 0), 5 * GK, S ? "rgba(150,166,192,0.35)" : "rgba(70,68,76,0.5)", 1.2);
   blob(...P(0, 0), 2.6 * GK, S ? "rgba(120,136,164,0.3)" : "rgba(40,38,44,0.5)", 1.2);
+  }
 
   // ---- Ô XÂY: cụm 4 ô mỗi 20 m (2 trên, 2 dưới đường); đế đá tròn có vành tuyết + ấn khắc mờ ----
   const slots = [];
@@ -89,12 +108,14 @@ export function createMap(V, seed = 7, T = THEMES.lang) {
   { g.lineCap = "round"; for (const [col, lw] of [["rgba(40,0,0,0.9)", 7], ["rgba(255,60,30,0.85)", 3], ["rgba(255,210,170,0.9)", 1]]) { const R2 = rng(seed + 99);
       g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); let [px, py] = P(RIFT_X, -7); g.moveTo(px, py);
       for (let z = -7; z <= 7; z += 0.7) { [px, py] = P(RIFT_X + (R2() - 0.5) * 1.4, z); g.lineTo(px, py); } g.stroke(); } }
-  if (T.lift) { g.fillStyle = `rgba(255,250,235,${T.lift / 255})`; g.globalCompositeOperation = "screen"; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = "source-over"; }
-  if (T.tint) { g.globalCompositeOperation = "color"; g.globalAlpha = T.tint[1]; g.fillStyle = T.tint[0]; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+  if (T.lift && !NEW) { g.fillStyle = `rgba(255,250,235,${T.lift / 255})`; g.globalCompositeOperation = "screen"; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = "source-over"; }
+  if (T.tint && !NEW) { g.globalCompositeOperation = "color"; g.globalAlpha = T.tint[1]; g.fillStyle = T.tint[0]; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   // mép bãi: vực lam sẫm (trên / dưới / 2 đầu)
   const EDGE = T.lift ? "222,214,240" : S ? "26,36,58" : "4,4,8";
   { const fade = (x0, y0, x1, y1, rx0, ry0, w, h) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(${EDGE},0.95)`); gr.addColorStop(1, `rgba(${EDGE},0)`); g.fillStyle = gr; g.fillRect(rx0, ry0, w, h); };
-    fade(0, 0, 0, ch * 0.1, 0, 0, cw, ch * 0.1); fade(0, ch, 0, ch * 0.9, 0, ch * 0.9, cw, ch * 0.1);
+    const fog = BK[key]?.fog; if (fog) { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(fog.slice(i, i + 2), 16)), gr = g.createLinearGradient(0, 0, 0, ch * 0.14);   // mép xa: hoà vào sương chân cảnh xa
+      gr.addColorStop(0, `rgba(${r},${gg},${b},0.85)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`); g.fillStyle = gr; g.fillRect(0, 0, cw, ch * 0.14); } else fade(0, 0, 0, ch * 0.1, 0, 0, cw, ch * 0.1);
+    fade(0, ch, 0, ch * 0.9, 0, ch * 0.9, cw, ch * 0.1);
     fade(0, 0, 4 * GK, 0, 0, 0, 4 * GK, ch); fade(cw, 0, cw - 3 * GK, 0, cw - 3 * GK, 0, 3 * GK, ch); }
 
   // ---- đồ trang trí (đứng, vẽ theo chiều sâu cùng nhân vật) ----
@@ -226,6 +247,20 @@ export function createMap(V, seed = 7, T = THEMES.lang) {
   place(DC.pillar, 0.45, () => PILLAR(R() < 0.7), null);
   place(DC.tree, 0.35, S ? PINE : TREE, null);
   place(DC.grave, 0.3, GRAVE, null);
+  // ---- đồ vật 3D chụp sẵn (12/12) ----
+  const PO = PROPS_OF[key], tinted = {};
+  const pimg = (name, tint) => { const p = props[name]; if (!p) return null; if (!tint) return p.img; const k = name + tint.join();
+    if (!tinted[k]) { const c = document.createElement("canvas"); c.width = p.w; c.height = p.h; const x = c.getContext("2d"); x.drawImage(p.img, 0, 0); x.globalCompositeOperation = "multiply"; x.globalAlpha = Math.min(1, tint[1] * 1.6); x.fillStyle = tint[0]; x.fillRect(0, 0, p.w, p.h);   // nhân màu (giữ sáng tối) rồi cắt lại theo hình
+      x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; x.drawImage(p.img, 0, 0); tinted[k] = c; }
+    return tinted[k]; };
+  const putProp = (name, hm, tint, x, z, solid = true) => { const p = props[name], img = pimg(name, tint); if (!img) return; const sc = hm / (p.h / p.ppm);
+    decor.push({ x, z, r: solid ? Math.min(1.2, p.foot[0] * sc * 0.12) : 0, img, ax: p.ax, ay: p.ay, res: p.ppm / (72 * sc), prop: true, sway: /^(cay|coThu|lieu|dua)/.test(name) ? (name === "dua" ? 0.12 : 0.08) : 0 }); };
+  if (PO) {
+    // hàng sau: đứng ngoài mép xa bãi (z < -HALF_H) - làm nền, không chắn đường đánh
+    for (let x = -10; x < X_MAX - 6;) { const [name, hm, tint] = PO.top[R() * PO.top.length | 0], p = props[name]; if (!p) { x += 8; continue; }
+      const w = p.w / p.h * hm; putProp(name, hm, tint, x + w / 2, -HALF_H - 0.6 - R() * 0.8, false); x += w * 0.8 + 0.5 + R() * 4; }
+    let n = PO.ns ?? 0, tries = 0; while (n > 0 && tries++ < 2000) { const x = rx(), z = rz(); if (!free(x, z, 1.2) || z < -6 || Math.abs(z) < LANE_Z + 2) continue; const [name, hm, tint] = PO.side[R() * PO.side.length | 0]; putProp(name, hm * (0.8 + R() * 0.4), tint, x, z); n--; }
+  }
   // đèn đá dọc đường (so le 2 bên, mỗi 16 m) + 2 đèn trước bia; 2 cột lớn đứng gác sau bia
   for (let x = 9, k = 0; x < X_MAX - 10; x += 16, k++) put(x, (k % 2 ? 1 : -1) * (LANE_Z + 0.9), 0.3, LANTERN(), "#ffa040");
   for (const z of [-3.2, 3.2]) put(3, z, 0.3, LANTERN(), "#ffa040");
@@ -237,7 +272,10 @@ export function createMap(V, seed = 7, T = THEMES.lang) {
   const ground = { decal(fn, x, z) { const [px, py] = P(x, z); fn(g, px, py, GK); } };
 
   return {
-    rifts, slots, decor, ground, GK, canvas: cv, pools: [], theme: T,
+    rifts, slots, decor, ground, GK, canvas: cv, pools: [], theme: T, key,
+    back: makeBackdrop(key, props, seed), weather: makeWeather(key), RIFT_X,
+    drawRift(ctx, t) { drawRift(ctx, V, t, RIFT_X, rifts); },
+    drawProp,
     inWater() { return false; },
     drawSeals() {}, drawRuneGlow() {},   // bãi tròn cũ: vòng ấn ký + trận khắc quanh bia - bãi ngang không còn
     // tuyết rơi nhẹ (chỉ nền tuyết): hạt toạ độ màn hình tính thẳng theo t (không lưu trạng thái), 3 lớp xa / vừa / gần
@@ -248,10 +286,12 @@ export function createMap(V, seed = 7, T = THEMES.lang) {
         ctx.globalAlpha = f.al; ctx.fillStyle = "#f6f9ff"; ctx.beginPath(); ctx.arc(x, y, f.r, 0, 7); ctx.fill(); }
       ctx.restore();
     },
-    drawGround(ctx) {
+    drawGround(ctx, t = 0) {
       // vẽ phần đang thấy: px màn hình = V.ts; tấm đất GK px / m -> tỉ lệ V.k / GK
       const [x0, y0] = V.ts(X_MIN, -HALF_H, 0), s = V.k / GK;
+      this.back.draw(ctx, x0, y0 + ch * s * 0.06, V.k / 40);   // cảnh xa phía trên mép bãi
       ctx.drawImage(cv, x0, y0, cw * s, ch * s);
+      if (NEW && PAL[key].glow || PAL[key]?.mote === "crystal" || PAL[key]?.mote === "cloud") { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 2.1); ctx.drawImage(gcv, x0, y0, cw * s, ch * s); ctx.restore(); }
     },
   };
 }

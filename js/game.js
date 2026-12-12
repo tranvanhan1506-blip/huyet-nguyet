@@ -28,6 +28,7 @@ const daoMode = () => (STORY ? "truyen" : "tudo");
 const TRK = { chem1: "N", chem2: "N", chem3: "N", q: "Q", kk: "Q", e: "E", moon: "E", r: "R" };   // đòn -> chiêu Đạo Điểm
 const dmK = (kind) => DM.dmg[TRK[kind]] ?? 1;
 import { createBattleSound } from "./lib/battle_sound.js";
+import { loadCanh, drawAtmo } from "./canh.js";   // 12/12: đồ vật 3D chụp sẵn, cảnh xa, thời tiết, ánh sáng chung
 
 const HASH = location.hash, flag = (k, d = null) => new RegExp("[#&]" + k + "(?:=([\\w.]+))?").exec(HASH) ? (new RegExp("[#&]" + k + "=([\\w.]+)").exec(HASH)?.[1] ?? "1") : d;
 const BOT = flag("bot") === "1", FAST = flag("fast") === "1", XEM = flag("xem") === "1";
@@ -174,7 +175,8 @@ function markMob(m) { if (!m.dead && MARKS()) { if (!(m.mark > 0)) fx.sparks(m.x
 const DAY = FAST ? 6 : 28, NIGHT_K = FAST ? 0.35 : 1;
 
 // ---------- trạng thái ----------
-let S_LK, S_LD, S_CT, S_RC, S_RX, S_RQ, S_MOB = {};   // 12/12: lính trại (Paladin, cung thủ), quân máy giáp đen, 3 rồng
+let S_LK, S_LD, S_CT, S_RC, S_RX, S_RQ, S_MOB = {}, CANH = {};
+const DUST = { lang: "rgba(225,232,242,", hai: "rgba(200,180,130,", long: "rgba(70,40,30,", coc: "rgba(120,96,160,", dai: "rgba(230,224,210,", thiet: "rgba(90,92,100,", hem: "rgba(130,70,45," };   // màu bụi chân theo vùng   // 12/12: lính trại (Paladin, cung thủ), quân máy giáp đen, 3 rồng
 let S_ONI, S_ZOM, S_WAR, S_TREE, S_ONI_MOB, map, fx, Fm, CT, sfx, LX, TH, EL;   // EL: quái tinh anh (tinhanh.js)   // CT: công trình đặt ô (thanhtri.js)   // TH: chiêu tiến hoá (tienhoa.js)
 const ROOTS = [];   // gai rễ của trùm: { x, z, t (âm = đang báo), hit }
 const st = { phase: "menu", realm: 0, sub: 0, ngo: {}, ngoN: 0, reroll: 2, btQ: [], btT: 0, xp: 0, night: 0, t: 0, phaseT: 0, stele: 1000, steleMax: 1000, steleFlash: 0, stone: 14, kills: 0, paused: false, hitstop: 0, spawnQ: [], over: false, time: 0, slowmo: 1 };
@@ -771,6 +773,7 @@ function updateMobs(dt) {
       const gx = m.goal[0] - m.x, gz = m.goal[1] - m.z, gd = Math.hypot(gx, gz);
       if (gd < 0.8) { mobs.splice(i, 1); banner("Thương Nhân Ma đã biến mất", "lần sau nhớ chặn đường hắn", 2); continue; }
       m.x += gx / gd * def.speed * tm * dt; m.z += gz / gd * def.speed * tm * dt; m.dir = dirOf(gx, gz); if (m.anim !== "chay") { m.anim = "chay"; m.at = 0; } m.at += dt * tm;
+      if (!def.fly && Math.random() < dt * (def.boss ? 6 : def.k > 1.2 ? 3 : 0.8) && onScr(m.x, m.z)) fx.dust(m.x, m.z, def.boss ? 3 : 1, 0.25 + 0.15 * (def.k ?? 1));   // 12/12: bụi chân khi quái chạy
       if (Math.random() < dt * 8) fx.embers(m.x, m.z, 1, "#ffd060", 0.6); continue;
     }
     const node = def.siege ? siegeNode(m) : null;
@@ -912,8 +915,8 @@ function banner(t1, t2 = "", dur = 2.2) {
 // đổi vùng giữa ván (ban ngày, bãi trống quái): dựng lại tấm đất + đồ trang trí, GIỮ ô xây + công trình; fx vẽ vết máu lên tấm đất mới
 function setRegion(R) {
   if (!R || R === REG) return; REG = R;
-  const nm = createMap(V, 7 + ORDER_SEED(R) * 13, THEMES[R.theme] ?? THEMES.lang), g0 = map.ground, slots = map.slots;
-  Object.assign(g0, nm.ground); Object.assign(map, nm, { ground: g0, slots });
+  const nm = createMap(V, 7 + ORDER_SEED(R) * 13, THEMES[R.theme] ?? THEMES.lang, CANH), g0 = map.ground, slots = map.slots;
+  Object.assign(g0, nm.ground); Object.assign(map, nm, { ground: g0, slots }); fx.dustCol = DUST[map.key] ?? fx.dustCol;
   fx.flash("#fff", 0.6); fx.shake?.(4); sfx?.play("horn");
   const bs = R.boss.map((b) => MOBS[b]?.vi ?? b).join(" + ");
   banner(`${R.icon} Tiến vào ${R.vi}`, `${R.quai} · trùm đợt ${st.night + 5}: ${bs}`, 5);
@@ -1314,12 +1317,13 @@ function longShadow(x, z, h, r) {
 const drawList = [];
 function render(t) {
   ctx.fillStyle = "#070203"; ctx.fillRect(0, 0, W, H);
-  map.drawGround(ctx);
+  map.drawGround(ctx, t);
   map.drawRuneGlow(ctx, t, dark); map.drawSeals(ctx, t, st.realm, st.sealFlash ?? 0);
   gatherLights(t); drawLightPools();
   Fm.drawGround(ctx, t);
   CT.drawGround(ctx, t);
   fx.drawGround(ctx);
+  map.drawRift?.(ctx, t);
   // vòng báo trước đòn đập của Warrok
   for (const m of mobs) if (m.tele) { const [sx, sy] = V.ts(m.tele.x, m.tele.z, 0), A = m.S.anims.dap, f = Math.min(1, m.at * A.fps / (A.hit ?? 5));
     ctx.strokeStyle = "rgba(255,90,40,0.9)"; ctx.fillStyle = `rgba(255,60,20,${0.12 + f * 0.25})`; ctx.lineWidth = 2; const SR = m.def.slamR; ctx.beginPath(); ctx.ellipse(sx, sy, SR * V.k, SR * V.k * GY, 0, 0, 7); ctx.fill(); ctx.stroke();
@@ -1357,7 +1361,7 @@ function render(t) {
   // bóng dài theo nguồn sáng (tướng, quái, cột, cây, mộ)
   if (!TOUCH) for (const m of mobs) if (!m.dead && onScr(m.x, m.z)) longShadow(m.x, m.z, m.def.sprite === "warrok" ? 2.2 * m.def.k : m.def.sprite === "treeman" ? 3.2 * m.def.k : 1.7, m.def.r);
   if (!hero.dead) longShadow(hero.x, hero.z, 1.8, 0.45);
-  for (const d of map.decor) if (!d.light && onScr(d.x, d.z, 6)) longShadow(d.x, d.z, d.img.height / (d.res ?? 1) / PPM * (d.big ?? 1) * 0.8, d.r);
+  for (const d of map.decor) if (!d.light && !d.prop && onScr(d.x, d.z, 6)) longShadow(d.x, d.z, d.img.height / (d.res ?? 1) / PPM * (d.big ?? 1) * 0.8, d.r);
   // bóng
   ctx.fillStyle = "rgba(0,0,0,0.35)";
   for (const m of mobs) if ((!m.dead || m.deadT < 1) && onScr(m.x, m.z, 2)) drawShadow(m.x, m.z, m.def.r * 1.1);
@@ -1375,7 +1379,7 @@ function render(t) {
   drawList.length = 0;
   for (const m of mobs) if (!m.bl && (m.def.boss || onScr(m.x, m.z, 3))) drawList.push({ z: m.z - (m.dead ? 0.5 : 0), m });
   if (!hero.dead) drawList.push({ z: hero.z, hero: true });
-  for (const d of map.decor) if (onScr(d.x, d.z, 6)) drawList.push({ z: d.z, d });
+  for (const d of map.decor) if (onScr(d.x, d.z, d.prop ? 14 : 6)) drawList.push({ z: d.z, d });
   EL?.drawBlasts(ctx, t);
   drawList.push({ z: 0, stele: true });
   for (const r of ROOTS) if (r.t >= 0) drawList.push({ z: r.z, fn: () => drawRoot(r) });
@@ -1421,8 +1425,8 @@ function render(t) {
       drawTrail();
     } else if (it.d) {
       const d = it.d, [sx, sy] = V.ts(d.x, d.z, 0), sc = k * (d.big ?? 1);
-      if (sx < -200 || sx > W + 200) continue;
-      const q = sc / (d.res ?? 1); ctx.drawImage(d.img, sx - d.ax * q, sy - d.ay * q, d.img.width * q, d.img.height * q);
+      const q = sc / (d.res ?? 1); if (sx + d.img.width * q < -20 || sx - d.img.width * q > W + 20) continue;
+      if (d.prop) map.drawProp(ctx, d, sx, sy, q, t); else ctx.drawImage(d.img, sx - d.ax * q, sy - d.ay * q, d.img.width * q, d.img.height * q);
       if (d.light) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(sx, sy - 55 * sc, 0, sx, sy - 55 * sc, 40 * sc); g.addColorStop(0, "rgba(255,170,70,0.5)"); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(sx - 40 * sc, sy - 95 * sc, 80 * sc, 80 * sc); ctx.restore(); }
     } else if (it.stele) { const [sx, sy] = V.ts(0, 0, 0); drawStele(ctx, sx, sy, V.k, st.stele / st.steleMax, st.steleFlash, t); }
     else if (it.draw) it.draw(ctx, t);
@@ -1435,8 +1439,9 @@ function render(t) {
   fx.drawAir(ctx);
   CT.drawAir(ctx, t);
   Fm.drawTop(ctx, t);
-  map.drawSnow(ctx, t, W, H);
+  map.drawSnow(ctx, t, W, H); map.weather?.draw(ctx, t, W, H);
   drawNight(t);
+  drawAtmo(ctx, t, W, H, map.key, !!(st.boss && !st.boss.dead));
   if (st.phase !== "menu") drawMinimap(t);
   // con trỏ ngắm
   if (st.phase !== "menu") drawCursor(t);
@@ -1826,6 +1831,7 @@ function snap(name) { const d = cv.toDataURL("image/jpeg", 0.85).split(",")[1], 
 async function boot() {
   const bar = $("loadbar"), prog = [0, 0, 0, 0], up = () => { const p = (prog[0] + prog[1] + prog[2] + prog[3]) / 4; bar.style.width = (p * 100) + "%"; $("loadT").textContent = `Đang tải ảnh động ${Math.round(p * 100)}%`; };
   [S_ONI, S_ZOM, S_WAR, S_TREE] = await Promise.all([loadChar("oni", (p) => { prog[0] = p; up(); }), loadChar("zombiegirl", (p) => { prog[1] = p; up(); }), loadChar("warrok", (p) => { prog[2] = p; up(); }), loadChar("treeman", (p) => { prog[3] = p; up(); })]);
+  CANH = await loadCanh();
   [S_LK, S_LD, S_CT, S_RC, S_RX, S_RQ] = await Promise.all(["linhkiem", "linhden", "cungthu", "rongcon", "rongxanh", "rongquy"].map((n) => loadChar(n)));
   { // rồng: chỉ có ảnh bay (+ gầm) -> đánh / trúng đòn = 1 đoạn ngắn của vòng bay (không thì rồng con 3,3 s mới xong 1 đòn)
     const cut = (b, sec, hit) => { const n = Math.max(2, Math.min(b.frames, Math.round(sec * b.fps))); return { ...b, loop: false, frames: n, dur: (n - 1) / b.fps, hit: hit ? Math.floor(n * hit) : null }; };
@@ -1836,7 +1842,7 @@ async function boot() {
   const tCh = CHAPTERS.find((c) => c.id === +flag("truyen"));   // 05/12: Truyện mở lại trên bãi ngang
   const tiep = flag("tiep") && !tCh ? loadVan() : null;   // tiếp tục ván Tự do: trang tải lại với đúng vùng
   if (!tCh) { REG0 = REGIONS[tiep?.st?.reg0 ?? flag("tudo")] ? tiep?.st?.reg0 ?? flag("tudo") : "lang"; REG = regionAt(REG0, tiep ? tiep.st.night ?? 0 : (+flag("night", 1) || 1) - 1); }
-  map = tCh || flag("vung") ? createMap(V, 7 + (tCh?.id ?? 0) * 11, THEMES[flag("vung") ?? tCh?.theme] ?? THEMES.lang) : REG === REGIONS.lang ? createMap(V, 7, THEMES.lang) : createMap(V, 7 + ORDER_SEED(REG) * 13, THEMES[REG.theme]); fx = createFx(V, map.ground);   // #vung=hem để xem cảnh riêng
+  map = tCh || flag("vung") ? createMap(V, 7 + (tCh?.id ?? 0) * 11, THEMES[flag("vung") ?? tCh?.theme] ?? THEMES.lang, CANH) : REG === REGIONS.lang ? createMap(V, 7, THEMES.lang, CANH) : createMap(V, 7 + ORDER_SEED(REG) * 13, THEMES[REG.theme], CANH); fx = createFx(V, map.ground); fx.dustCol = DUST[map.key] ?? fx.dustCol;   // #vung=hem để xem cảnh riêng
   try { sfx = createBattleSound({ listener: () => ({ x: hero.x, z: hero.z, dist: 18, rx: 1, rz: 0 }) }); sfx.mount?.($("sound")); } catch (e) { log("không có âm thanh", e.message); sfx = null; }
   LX = initLotXac({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, hero, near, damage, log, getZoom: () => V.zoom, setZoom: (z) => { V.zoom = z; V.k = baseK() * V.zoom; } });
   TH = initTienHoa({ st, hero, fx, sfx: { play: (...a) => sfx?.play(...a) }, near, damage, ghostSwing, kiemKhi, later, ACTS, dmK, power: () => WEAPONS[hero.weapon].dmg * (st.power ?? 1) });
@@ -1932,4 +1938,4 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 boot().catch((e) => { log("LỖI nạp", e.message); $("loadT").textContent = "Lỗi tải: " + e.message; });
-window.HN = { st, hero, mobs, spawn: (type, x = hero.x + 4, z = hero.z) => { const m = makeMob(type, x, z); mobs.push(m); return m; }, Fm: () => Fm, CT: () => CT, LX: () => LX, TH: () => TH, realmUp, EL: () => EL, startNight: () => startNight(), setRegion: (id) => setRegion(REGIONS[id]), spec: (n) => nightSpec(n), reg: () => REG.vi };
+window.HN = { st, hero, mobs, map: () => map, spawn: (type, x = hero.x + 4, z = hero.z) => { const m = makeMob(type, x, z); mobs.push(m); return m; }, Fm: () => Fm, CT: () => CT, LX: () => LX, TH: () => TH, realmUp, EL: () => EL, startNight: () => startNight(), setRegion: (id) => setRegion(REGIONS[id]), spec: (n) => nightSpec(n), reg: () => REG.vi };
