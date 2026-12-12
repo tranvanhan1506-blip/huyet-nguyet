@@ -86,8 +86,8 @@ const MOBS = {
   thuyma: { sprite: "zombiegirl", vi: "Thủy Ma", hp: 60, speed: 2.2, run: true, dmg: 12, range: 1.0, r: 0.38, poise: 0, stone: 0.6, xp: 2, k: 1, tint: "#2aa0b0", tintA: 0.55, swim: true },
   hailong: { sprite: "zombiegirl", vi: "Hải Long Ma", hp: 6500, speed: 0, run: false, dmg: 46, range: 0, r: 1.3, poise: 999, stone: 40, xp: 120, k: 1, boss: true, serpent: true },
   // chương 5 Thiết Vương quốc: quân máy (phe "may") đánh nhau với xác sống (phe "thi") khi gặp nhau - dụ 2 phe vào nhau
-  thietbinh: { sprite: "oni", vi: "Thiết Binh", hp: 110, speed: 2.0, run: false, dmg: 16, range: 1.6, r: 0.42, poise: 20, stone: 1, xp: 3, k: 0.95, tint: "#8a98b8", tintA: 0.55, weapon: "kiem", faction: "may" },
-  thietno: { sprite: "oni", vi: "Nỏ Thiết", hp: 70, speed: 1.8, run: false, dmg: 15, range: 7, r: 0.4, poise: 0, stone: 1, xp: 3, k: 0.9, tint: "#5a6a90", tintA: 0.6, ranged: true, faction: "may" },
+  thietbinh: { sprite: "linhden", vi: "Thiết Binh", hp: 110, speed: 2.0, run: false, dmg: 16, range: 1.6, r: 0.42, poise: 20, stone: 1, xp: 3, k: 1, tint: "#6a78a0", tintA: 0.18, faction: "may" },   // 12/12: Paladin giáp đen (trước: Quỷ Cơ nhuộm)
+  thietno: { sprite: "cungthu", vi: "Nỏ Thiết", hp: 70, speed: 1.8, run: false, dmg: 15, range: 7, r: 0.4, poise: 0, stone: 1, xp: 3, k: 1, tint: "#3a4a70", tintA: 0.4, ranged: true, faction: "may" },   // cung thủ Vương quốc nhuộm sắt
   thietma: { sprite: "warrok", vi: "Thiết Ma Giáp", hp: 600, speed: 1.4, run: false, dmg: 30, range: 2.0, r: 0.8, poise: 60, stone: 8, xp: 12, k: 1.05, tint: "#6a7488", tintA: 0.6, slam: true, slamR: 3, faction: "may" },
   thiettuong: { sprite: "warrok", vi: "Thiết Tướng Quân", hp: 7500, speed: 1.5, run: false, dmg: 46, range: 2.6, r: 1.2, poise: 999, stone: 40, xp: 130, k: 1.8, tint: "#4a5470", tintA: 0.55, boss: true, slam: true, slamR: 4.4, slamCd: 7, howl: true, howlMob: "thietbinh", howlN: 4, artillery: true, faction: "may" },
   // chương 6 Phi Thăng Đài: trùm Huyết Nguyệt Sứ (dịch chuyển ra sau lưng chém, phóng 3 trăng máu, dưới nửa máu gọi Ảnh Sứ) · Ảnh Sứ (bóng đen nhanh)
@@ -95,6 +95,10 @@ const MOBS = {
   anhsu: { sprite: "oni", vi: "Ảnh Sứ", hp: 380, speed: 3.6, run: true, dmg: 20, range: 1.7, r: 0.42, poise: 30, stone: 3, xp: 6, k: 1, tint: "#100818", tintA: 0.75, weapon: "dao", alpha: 0.85 },
   // 12/12 Tự do (mục 11 bước 3): TÂM MA - bóng tối của Quỷ Cơ, từ Kim Đan mỗi đợt kéo tới săn tướng (bỏ qua bia / công trình), lao chém có vạch báo
   tamma: { sprite: "oni", vi: "Tâm Ma", hp: 260, speed: 3.3, run: true, dmg: 20, range: 1.8, r: 0.45, poise: 60, stone: 8, xp: 25, k: 1.05, tint: "#14061e", tintA: 0.72, weapon: "dao", hunter: true, charge: true, chargeCd: 3.2, alpha: 0.92 },
+  // 12/12: RỒNG (ảnh chụp từ mô hình CC-BY) - bay (lính kiếm / trận pháp / vùng lửa không với tới; tháp, cung thủ, tướng đánh được)
+  rongcon: { sprite: "rongcon", vi: "Hoả Long Con", hp: 70, speed: 2.5, run: false, dmg: 11, range: 5.5, r: 0.45, poise: 0, stone: 1.2, xp: 3, k: 1, fly: true, flyH: 1.3, ranged: true, shotCol: "fire" },
+  rongxanh: { sprite: "rongxanh", vi: "Băng Long", hp: 900, speed: 2.3, run: false, dmg: 26, range: 1.9, r: 0.9, poise: 80, stone: 10, xp: 18, k: 0.85, fly: true, flyH: 1.6, charge: true, chargeCd: 5.5 },
+  rongquy: { sprite: "rongquy", vi: "Hắc Viêm Ma Long", hp: 9000, speed: 2.1, run: false, dmg: 40, range: 2.6, r: 1.6, poise: 999, stone: 50, xp: 150, k: 0.62, fly: true, flyH: 1.8, boss: true, breath: true, charge: true, chargeCd: 8, howl: true, howlMob: "rongcon", howlN: 3 },
   sapling: { sprite: "treeman", vi: "Cây Non Yêu", hp: 150, speed: 1.9, run: false, dmg: 9, range: 1.1, r: 0.45, poise: 30, stone: 1, xp: 2, k: 0.42, tint: "#6ab020", sap: true },
 };
 const NIGHTS = [   // 05/12: máu quái không tăng theo đêm - đêm sau thêm nhiều quái to (Warrok, Heo Nanh, Thiết Ma Giáp)
@@ -165,11 +169,12 @@ function ngMul(kind) {
   return k;
 }
 const MARKS = () => ngoLv(st, "doat_hon") || ngoLv(st, "thien_ma");   // E đánh dấu Huyết Ấn
-const headH = (m) => (m.def.sprite === "treeman" ? 3.3 : m.def.sprite === "warrok" ? 2.7 : 1.95) * (m.def.sprite === "warrok" && !m.def.boss && m.def.k >= 0.9 ? 1 : m.def.k);
+const headH = (m) => (m.def.flyH ? m.def.flyH + m.def.r * 0.9 : m.def.sprite === "treeman" ? 3.3 : m.def.sprite === "warrok" ? 2.7 : 1.95) * (m.def.sprite === "warrok" && !m.def.boss && m.def.k >= 0.9 ? 1 : m.def.k);
 function markMob(m) { if (!m.dead && MARKS()) { if (!(m.mark > 0)) fx.sparks(m.x, m.z, 0.8, 5, "#ff2040", 3); m.mark = 4; } }
 const DAY = FAST ? 6 : 28, NIGHT_K = FAST ? 0.35 : 1;
 
 // ---------- trạng thái ----------
+let S_LK, S_LD, S_CT, S_RC, S_RX, S_RQ, S_MOB = {};   // 12/12: lính trại (Paladin, cung thủ), quân máy giáp đen, 3 rồng
 let S_ONI, S_ZOM, S_WAR, S_TREE, S_ONI_MOB, map, fx, Fm, CT, sfx, LX, TH, EL;   // EL: quái tinh anh (tinhanh.js)   // CT: công trình đặt ô (thanhtri.js)   // TH: chiêu tiến hoá (tienhoa.js)
 const ROOTS = [];   // gai rễ của trùm: { x, z, t (âm = đang báo), hit }
 const st = { phase: "menu", realm: 0, sub: 0, ngo: {}, ngoN: 0, reroll: 2, btQ: [], btT: 0, xp: 0, night: 0, t: 0, phaseT: 0, stele: 1000, steleMax: 1000, steleFlash: 0, stone: 14, kills: 0, paused: false, hitstop: 0, spawnQ: [], over: false, time: 0, slowmo: 1 };
@@ -593,7 +598,16 @@ function updateShells(dt) {
     b.artT = 6.5;
     for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = 1.5 + Math.random() * 3.5; SHELLS.push({ x: hero.x + Math.cos(a) * r, z: hero.z + Math.sin(a) * r, t: 1.2 + i * 0.15, dmg: b.def.dmg * 0.55, dodge: true }); }
     sfx?.play("horn", { x: b.x, z: b.z }); }
+  for (const b of mobs) if (b.def.breath && !b.dead && b.state !== "spawn" && (b.brT = (b.brT ?? 5) - dt) <= 0) {
+    const dx = hero.x - b.x, dz = hero.z - b.z, d = Math.hypot(dx, dz) || 1;
+    if (hero.dead || d > 14) { b.brT = 0.5; continue; }
+    b.brT = 7.5; b.dir = dirOf(dx, dz);
+    for (let i = 0; i < 7; i++) { const s = 1.4 + i * 1.6; SHELLS.push({ x: b.x + dx / d * s, z: b.z + dz / d * s, t: 0.95 + i * 0.09, t0: 0.95 + i * 0.09, dmg: b.def.dmg * 0.5, dodge: true, fire: true, R: 1.3 }); }
+    banner("Hắc Viêm Ma Long phun lửa!", "lướt ngang khỏi vệt đỏ", 1.4); sfx?.play("horn", { x: b.x, z: b.z }); }
   for (let i = SHELLS.length - 1; i >= 0; i--) { const q = SHELLS[i]; if ((q.t -= dt) > 0) continue; SHELLS.splice(i, 1);
+    if (q.fire) { fx.ring(q.x, q.z, q.R, "rgba(255,120,30,", 0.45, 6); fx.embers(q.x, q.z, 10, "#ff8a30", 1.2); fx.decalScorch(q.x, q.z, q.R * 0.8); fx.sparks(q.x, q.z, 0.4, 8, "#ffd070", 6); fx.shake(3); sfx?.play("fire", { x: q.x, z: q.z });
+      if (!hero.dead && !(hero.dashT > 0) && Math.hypot(hero.x - q.x, hero.z - q.z) < q.R + 0.3) hurtHero(q.dmg * mobDmg(), q.x, q.z);
+      if (Math.hypot(q.x, q.z) < q.R + 1.3) hurtStele(q.dmg); CT.hurtArea(q.x, q.z, q.R, q.dmg * mobDmg()); continue; }
     if (q.set) { fx.bolt(q.x + 0.5, q.z - 2, 14, q.x, q.z, 0, "#f2ecff", 0.35, 6); fx.ring(q.x, q.z, 1.8, "rgba(200,180,255,", 0.4, 6); fx.decalScorch(q.x, q.z, 1.2); fx.flash("#d8ccff", 0.12); sfx?.play("thunder", { x: q.x, z: q.z });
       if (!hero.dead && hero.dashT <= 0 && Math.hypot(hero.x - q.x, hero.z - q.z) < 1.8) hurtHero(q.dmg * mobDmg(), q.x, q.z);
       for (const m of near(q.x, q.z, 1.8, [])) if (!m.def.boss) damage(m, 160, { canCrit: false, elem: "loi", stun: 0.5, fromX: q.x, fromZ: q.z, kb: 2 }); continue; }
@@ -724,7 +738,7 @@ function spawnMob(type, rift) {
   return m;
 }
 function makeMob(type, x, z) {
-  const def = MOBS[type], S = { warrok: S_WAR, treeman: S_TREE, oni: S_ONI_MOB }[def.sprite] ?? S_ZOM;
+  const def = MOBS[type], S = { warrok: S_WAR, treeman: S_TREE, oni: S_ONI_MOB, ...S_MOB }[def.sprite] ?? S_ZOM;
   const m = { id: ++mobId, type, def, S, r: def.r, x, z, hp: def.hp * (STORY ? (def.boss ? 1 : 1 + st.night * 0.12) : 1) * (STORY?.hpMul ?? st.kheHp ?? 1), maxHp: 0, state: "spawn", anim: "dung", at: Math.random(), dir: 0,
     flash: 0, kbx: 0, kbz: 0, stun: 0, slow: 0, slowT: 0, burn: 0, burnT: 0, frozen: 0, atkCd: 0.5 + Math.random(), dead: false, deadT: 0, spawnT: 0, slamCd: 6 + Math.random() * 4, tele: null, wob: Math.random() * 6 };
   m.maxHp = m.hp;
@@ -780,7 +794,7 @@ function updateMobs(dt) {
           CT.hurtArea(sx, sz, SR + 0.4, def.dmg * 1.6 * mobDmg());
         } else {
           const ddx = tx - m.x, ddz = tz - m.z, dd = Math.hypot(ddx, ddz);
-          if (def.ranged && m.aim) { mshots.push({ x: m.x + m.aim[0] * 0.5, z: m.z + m.aim[1] * 0.5, dx: m.aim[0], dz: m.aim[1], dist: 0, max: 10, dmg: def.dmg * mobDmg() }); m.aim = null; sfx?.play("swish", { x: m.x, z: m.z }); }
+          if (def.ranged && m.aim) { mshots.push({ x: m.x + m.aim[0] * 0.5, z: m.z + m.aim[1] * 0.5, dx: m.aim[0], dz: m.aim[1], dist: 0, max: 10, dmg: def.dmg * mobDmg(), col: def.shotCol }); m.aim = null; sfx?.play("swish", { x: m.x, z: m.z }); }
           else if (dd <= def.range + tr + 0.5) { if (node) hitNode(node, def.dmg * 2, m); else if (toHero) hurtHero(def.dmg * mobDmg(), m.x, m.z); else if (foe) { damage(foe, def.dmg * 1.6, { canCrit: false, quiet: true, src: "foe", fromX: m.x, fromZ: m.z, kb: 1 }); st.foeHits = (st.foeHits ?? 0) + 1; } else if (sol) CT.hurtUnit(sol, def.dmg * mobDmg()); else { hurtStele(def.dmg * (def.charge ? 0.5 : 1)); sfx?.play("thud", { x: m.x, z: m.z }); } }
         }
       }
@@ -1315,7 +1329,7 @@ function render(t) {
     ctx.beginPath(); ctx.ellipse(sx, sy, R * f, R * GY * f, 0, 0, 7); ctx.fill(); }
   for (const m of mobs) if (m.bl && !m.dead) { const [sx, sy] = V.ts(m.bl.x, m.bl.z, 0), f = 1 - m.bl.t / 0.7, R = 2.6 * V.k;
     ctx.strokeStyle = "rgba(255,40,70,0.9)"; ctx.fillStyle = `rgba(200,0,40,${0.1 + f * 0.25})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx, sy, R, R * GY, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(sx, sy, R * f, R * GY * f, 0, 0, 7); ctx.fill(); }
-  for (const q of SHELLS) { const [sx, sy] = V.ts(q.x, q.z, 0), f = Math.max(0, 1 - q.t / (q.t0 ?? 1.2)), R = 1.8 * V.k;
+  for (const q of SHELLS) { const [sx, sy] = V.ts(q.x, q.z, 0), f = Math.max(0, 1 - q.t / (q.t0 ?? 1.2)), R = (q.R ?? 1.8) * V.k;
     ctx.strokeStyle = q.set ? "rgba(200,170,255,0.9)" : "rgba(255,120,40,0.85)"; ctx.fillStyle = q.set ? `rgba(150,110,255,${0.08 + f * 0.25})` : `rgba(255,90,20,${0.08 + f * 0.25})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(sx, sy, R, R * GY, 0, 0, 7); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(sx, sy, R * f, R * GY * f, 0, 0, 7); ctx.fill(); }
   // Độc Thi ngắm: vạch đỏ theo hướng sẽ phun · Bạo Thi phồng: vòng cam lớn dần
@@ -1374,7 +1388,8 @@ function render(t) {
     if (it.fn) { it.fn(); continue; }
     if (it.m?.def.serpent) { drawSerpent(it.m, t); continue; }
     if (it.m) {
-      const m = it.m, A = m.S.anims[m.anim], f = frameAt(A, m.at), [sx, sy] = V.ts(m.x, m.z, m.def.fly ? 0.45 + Math.sin(t * 3 + m.id) * 0.12 : 0);
+      const m = it.m, A = m.S.anims[m.anim], f = frameAt(A, m.at), [sx, sy] = V.ts(m.x, m.z, m.def.fly ? (m.def.flyH ?? 0.45) * (m.dead ? Math.max(0, 1 - m.deadT * 1.6) : 1) + Math.sin(t * 3 + m.id) * (m.def.flyH ? 0.22 : 0.12) : 0);
+      if (m.def.flyH) { const [gx, gy] = V.ts(m.x, m.z, 0), R = m.def.r * 1.5 * V.k; ctx.fillStyle = `rgba(0,0,0,${0.28 * (m.dead ? Math.max(0, 1 - m.deadT) : 1)})`; ctx.beginPath(); ctx.ellipse(gx, gy, R, R * GY * 0.7, 0, 0, 7); ctx.fill(); }   // bóng rồng dưới đất
       if (sx < -150 || sx > W + 150 || sy < -250 || sy > H + 100) continue;
       const alpha = (m.state === "spawn" ? Math.min(1, m.spawnT / 0.6) : m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - A.dur - 1) / 1.5) : 1) * (m.def.alpha ?? 1);
       if (m.ea) EL.drawUnder(ctx, m, sx, sy, t);
@@ -1415,6 +1430,7 @@ function render(t) {
   for (const s of shots) s.kind === "moon" ? drawMoon(s) : s.kind === "kk" ? drawKK(s) : drawArc(s);
   for (const s of mshots) { const [sx, sy] = V.ts(s.x, s.z, 0.9), R = 0.22 * V.k, g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 2.2);
     if (s.col === "moon") { g.addColorStop(0, "rgba(255,220,220,1)"); g.addColorStop(0.35, "rgba(255,30,60,0.9)"); g.addColorStop(1, "rgba(120,0,20,0)"); }
+    else if (s.col === "fire") { g.addColorStop(0, "rgba(255,250,210,1)"); g.addColorStop(0.35, "rgba(255,130,30,0.95)"); g.addColorStop(1, "rgba(160,30,0,0)"); }
     else { g.addColorStop(0, "rgba(230,255,170,1)"); g.addColorStop(0.35, "rgba(110,220,40,0.9)"); g.addColorStop(1, "rgba(40,120,0,0)"); } ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, R * 2.2, 0, 7); ctx.fill(); }
   fx.drawAir(ctx);
   CT.drawAir(ctx, t);
@@ -1810,6 +1826,12 @@ function snap(name) { const d = cv.toDataURL("image/jpeg", 0.85).split(",")[1], 
 async function boot() {
   const bar = $("loadbar"), prog = [0, 0, 0, 0], up = () => { const p = (prog[0] + prog[1] + prog[2] + prog[3]) / 4; bar.style.width = (p * 100) + "%"; $("loadT").textContent = `Đang tải ảnh động ${Math.round(p * 100)}%`; };
   [S_ONI, S_ZOM, S_WAR, S_TREE] = await Promise.all([loadChar("oni", (p) => { prog[0] = p; up(); }), loadChar("zombiegirl", (p) => { prog[1] = p; up(); }), loadChar("warrok", (p) => { prog[2] = p; up(); }), loadChar("treeman", (p) => { prog[3] = p; up(); })]);
+  [S_LK, S_LD, S_CT, S_RC, S_RX, S_RQ] = await Promise.all(["linhkiem", "linhden", "cungthu", "rongcon", "rongxanh", "rongquy"].map((n) => loadChar(n)));
+  { // rồng: chỉ có ảnh bay (+ gầm) -> đánh / trúng đòn = 1 đoạn ngắn của vòng bay (không thì rồng con 3,3 s mới xong 1 đòn)
+    const cut = (b, sec, hit) => { const n = Math.max(2, Math.min(b.frames, Math.round(sec * b.fps))); return { ...b, loop: false, frames: n, dur: (n - 1) / b.fps, hit: hit ? Math.floor(n * hit) : null }; };
+    const fly = (S, atk) => { const b = S.anims.bay; return { ...S, anims: { ...S.anims, dung: b, di: b, chay: b, danh: S.anims[atk] ?? cut(b, 1, 0.55), trung_don: cut(b, 0.4), chet: b } }; };
+    S_MOB = { linhden: { ...S_LD, anims: { ...S_LD.anims, danh: S_LD.anims.chem1 } }, cungthu: { ...S_CT, anims: { ...S_CT.anims, di: S_CT.anims.chay, danh: { ...S_CT.anims.ban, hit: 8 } } },
+      rongcon: fly(S_RC), rongxanh: fly(S_RX, "gam"), rongquy: fly(S_RQ) }; }
   S_ONI_MOB = { ...S_ONI, anims: { ...S_ONI.anims, danh: S_ONI.anims.chem1, trung_don: S_ONI.anims.dung, chet: S_ONI.anims.dung } };   // Quỷ Cơ thiếu động tác trúng đòn / chết -> mượn
   const tCh = CHAPTERS.find((c) => c.id === +flag("truyen"));   // 05/12: Truyện mở lại trên bãi ngang
   const tiep = flag("tiep") && !tCh ? loadVan() : null;   // tiếp tục ván Tự do: trang tải lại với đúng vùng
@@ -1819,11 +1841,10 @@ async function boot() {
   LX = initLotXac({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, hero, near, damage, log, getZoom: () => V.zoom, setZoom: (z) => { V.zoom = z; V.k = baseK() * V.zoom; } });
   TH = initTienHoa({ st, hero, fx, sfx: { play: (...a) => sfx?.play(...a) }, near, damage, ghostSwing, kiemKhi, later, ACTS, dmK, power: () => WEAPONS[hero.weapon].dmg * (st.power ?? 1) });
   Fm = createFormation({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, near, damage: (m, a, o) => m.def.fly ? 0 : damage(m, a * (st.fmMul ?? 1) * DM.fm, o), banner, hero, log });
-  CT = initThanhTri({ V, map, st, mobs, near, damage, fx, sfx: { play: (...a) => sfx?.play(...a) }, banner, log, drawUnit: (ctx, u) => {   // lính công trình: Quỷ Cơ thu nhỏ, phủ màu trại
-    const A = S_ONI.anims[u.anim] ?? S_ONI.anims.dung, f = frameAt(A, u.at), [sx, sy] = V.ts(u.x, u.z, 0), k = V.k / PPM * (u.lead ? 0.82 : 0.6);
-    const tint = u.lead ? "#e8c060" : u.kind === "kiem" ? "#5a80d0" : "#6aa848";
-    drawChar(ctx, S_ONI, u.anim, u.dir, f, sx, sy, k, { weapon: u.kind === "kiem" ? "dao" : null, white: u.hurt * 0.4 });
-    ctx.globalAlpha = 0.55; drawChar(ctx, S_ONI, u.anim, u.dir, f, sx, sy, k, { tint }); ctx.globalAlpha = 1; } });
+  CT = initThanhTri({ V, map, st, mobs, near, damage, fx, sfx: { play: (...a) => sfx?.play(...a) }, banner, log, drawUnit: (ctx, u) => {   // 12/12: lính công trình = lính Vương quốc (Paladin kiếm khiên / cung thủ), thống lĩnh to hơn + ánh vàng
+    const S = u.kind === "kiem" ? S_LK : S_CT, A = S.anims[u.anim] ?? S.anims.dung, f = frameAt(A, u.at), [sx, sy] = V.ts(u.x, u.z, 0), k = V.k / PPM * (u.lead ? 0.9 : 0.72);
+    drawChar(ctx, S, A.key, u.dir, f, sx, sy, k, { white: u.hurt * 0.4 });
+    if (u.lead || u.tw.t >= 5) { ctx.globalAlpha = u.lead ? 0.28 : 0.05 + 0.014 * u.tw.t; drawChar(ctx, S, A.key, u.dir, f, sx, sy, k, { tint: u.lead ? "#ffd070" : u.kind === "kiem" ? "#a8c8ff" : "#c8ff90" }); ctx.globalAlpha = 1; } } });
   EL = initTinhAnh({ st, mobs, near, makeMob, hurtHero, hurtStele, CT, fx, sfx: { play: (...a) => sfx?.play(...a) }, mobDmg, V, GY, HY, headH, hero, log, on: () => !STORY && !XEM });
   Fm.nodes.length = 0; $("fmode").style.display = "none"; $("fhud").style.display = "none";   // bãi ngang (mục 10): bỏ trận pháp vẽ tay F - bước 2 thay bằng công trình đặt ô
   input();
@@ -1911,4 +1932,4 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 boot().catch((e) => { log("LỖI nạp", e.message); $("loadT").textContent = "Lỗi tải: " + e.message; });
-window.HN = { st, hero, mobs, Fm: () => Fm, CT: () => CT, LX: () => LX, TH: () => TH, realmUp, EL: () => EL, startNight: () => startNight(), setRegion: (id) => setRegion(REGIONS[id]), spec: (n) => nightSpec(n), reg: () => REG.vi };
+window.HN = { st, hero, mobs, spawn: (type, x = hero.x + 4, z = hero.z) => { const m = makeMob(type, x, z); mobs.push(m); return m; }, Fm: () => Fm, CT: () => CT, LX: () => LX, TH: () => TH, realmUp, EL: () => EL, startNight: () => startNight(), setRegion: (id) => setRegion(REGIONS[id]), spec: (n) => nightSpec(n), reg: () => REG.vi };

@@ -18,6 +18,7 @@ export const THEMES = {
   hem: { vi: "Hẻm Nanh Heo", tint: ["#c25a2a", 0.42], decor: { spike: 30 }, night: "30,12,10" },
   hai: { vi: "Biển Tinh Hải", tint: ["#3a86b0", 0.3], decor: { tree: 0 }, night: "8,18,32" },
   thiet: { vi: "Thiết Vương quốc", tint: ["#8890a8", 0.28], decor: { tree: 0, pylon: 24 }, night: "16,16,20" },
+  long: { vi: "Long Uyên", tint: ["#b03a18", 0.36], decor: { tree: 0, spike: 22 }, night: "34,10,6" },
   dai: { vi: "Phi Thăng Đài", tint: ["#e0d0a0", 0.26], decor: { tree: 0, pillar: 30 }, lift: 34, night: "18,14,40" },
 };
 export function createMap(V, seed = 7, T = THEMES.lang) {

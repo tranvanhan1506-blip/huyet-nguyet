@@ -183,12 +183,13 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
         continue; }
       if (u.kind === "cung") {   // cung thủ: đứng ở cờ, bắn quái gần bia nhất trong tầm (kể cả quái bay)
         const d = step(u, hx, hz, 3.4, dt); if (d > 0.3) continue;
-        if (u.anim !== "dung") { u.anim = "dung"; u.at = 0; } u.at += dt;
+        if (u.sh > 0) { u.sh -= dt; u.at += dt * 2.3; }   // 12/12: đang giương cung (ảnh cung thủ Vương quốc)
+        else { if (u.anim !== "dung") { u.anim = "dung"; u.at = 0; } u.at += dt; }
         if (tw.t >= 10 && u.i === 0 && (u.sk = (u.sk ?? 2) - dt) <= 0) { const m = near(u.x, u.z, S.range + 2, []).filter(alive).sort((a, b) => b.hp - a.hp)[0];
           if (m) { u.sk = 6; shots.push({ kind: "arrow", x: u.x, z: u.z, h: 1.4, sx: u.x, sz: u.z, m, dmg: S.dmg, big: true, pierce: true }); fx.sparks(u.x, u.z, 1.4, 8, "#fff0a0", 4); sfx?.play("whirl", { x: u.x, z: u.z }); } else u.sk = 0.5; }
         if (u.cd > 0) continue;
         const m = near(u.x, u.z, S.range, []).filter((q) => alive(q) && Math.hypot(q.x - u.x, q.z - u.z) <= S.range).sort((a, b) => a.x - b.x)[0]; if (!m) continue;
-        u.cd = 1 / S.rate * (0.9 + Math.random() * 0.2); u.dir = dirOf(m.x - u.x, m.z - u.z);
+        u.cd = 1 / S.rate * (0.9 + Math.random() * 0.2); u.dir = dirOf(m.x - u.x, m.z - u.z); u.anim = "ban"; u.at = 0.25; u.sh = 0.42;
         shots.push({ kind: "arrow", x: u.x, z: u.z, h: 1.2, sx: u.x, sz: u.z, m, dmg: S.dmg, poison: tw.t >= 5, bounce: tw.t >= 7 });
         if (!quiet && Math.random() < 0.25) sfx?.play("swish", { x: u.x, z: u.z }); continue;
       }

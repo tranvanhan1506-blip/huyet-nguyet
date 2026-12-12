@@ -21,7 +21,7 @@ export async function loadChar(name, onProgress = () => {}) {
     onProgress(++done / keys.length);
   }));
   if (meta.weapons) for (const w of Object.values(meta.weapons)) w.img = await loadImg(BASE + "vu_khi/" + w.file);
-  meta.name = name;
+  meta.name = name; meta.ks = 72 / (meta.ppm || 72);   // ảnh chụp ở PPM khác 72 (lính 60, rồng lớn 30-36) -> drawChar tự co giãn
   cache[name] = meta;
   return meta;
 }
@@ -69,7 +69,7 @@ function drawWeapon(ctx, W, h, flip, sx, sy, k) {
 
 // opts: alpha · white (0..1 nháy trắng) · tint (màu: vẽ cả bóng 1 màu) · weapon (tên vũ khí trong S.weapons)
 export function drawChar(ctx, S, anim, dir, frame, sx, sy, k = 1, opts = {}) {
-  const A = S.anims[anim]; if (!A) return;
+  const A = S.anims[anim]; if (!A) return; k *= S.ks ?? 1;
   const flip = dir > 4, d = flip ? 8 - dir : dir;
   const r = A.rect[d]?.[frame]; if (!r) return;
   const W = opts.weapon && S.weapons ? S.weapons[opts.weapon] : null, h = W ? A.hand?.[d]?.[frame] : null;

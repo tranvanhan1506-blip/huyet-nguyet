@@ -6,11 +6,11 @@
 //   EL.roll(m) khi quái ra · EL.dmgMul(m) trong damage() · EL.onKill(m) · EL.update(dt) · EL.drawUnder(ctx, m, sx, sy, t) · EL.drawOver(ctx, m, sx, sy, t)
 
 export const AFFIX = {
-  thietbi: { vi: "Thiết Bì", ic: "⛨", col: "#a8b4c8", rgb: "168,180,200", txt: "chịu ít hơn 45 % sát thương" },
+  thietbi: { vi: "Thiết Bì", ic: "⛨", col: "#a8b4c8", rgb: "168,180,200", txt: "chịu ít hơn 30 % sát thương" },
   phanthan: { vi: "Phân Thân", ic: "⧉", col: "#c890ff", rgb: "200,144,255", txt: "chết thì tách thành 2" },
   huyette: { vi: "Huyết Tế", ic: "✺", col: "#ff4a3a", rgb: "255,74,58", txt: "chết thì 1 giây sau nổ máu - tránh xa" },
   cuongphong: { vi: "Cuồng Phong", ic: "≫", col: "#7ae0c8", rgb: "122,224,200", txt: "chạy và đánh nhanh gấp rưỡi" },
-  hothuan: { vi: "Hộ Thuẫn", ic: "◈", col: "#6aa8ff", rgb: "106,168,255", txt: "quái quanh 4 m chịu ít hơn 35 % sát thương" },
+  hothuan: { vi: "Hộ Thuẫn", ic: "◈", col: "#6aa8ff", rgb: "106,168,255", txt: "quái quanh 4 m chịu ít hơn 25 % sát thương" },
   hoixuan: { vi: "Hồi Xuân", ic: "✚", col: "#7ad860", rgb: "122,216,96", txt: "hồi máu quái quanh 4 m" },
 };
 const KEYS = Object.keys(AFFIX);
@@ -20,13 +20,13 @@ export function initTinhAnh({ st, mobs, near, makeMob, hurtHero, hurtStele, CT, 
   let auraT = 0;
   // tỉ lệ / số ấn / máu theo đợt + cảnh giới tướng (bước 3: cảnh giới cao thì tinh anh dày hơn)
   const realm = () => st.realm ?? 0;
-  function chance() { if (!on() || st.night < 1) return 0; return Math.min(0.35, (0.012 + 0.008 * st.night + 0.012 * realm()) * (st.kheElite ?? 1)); }
-  function nAffix() { const r = realm(), x = Math.random(), n = r >= 6 && x < 0.35 ? 3 : (r >= 3 && x < 0.45) || x < 0.12 + 0.02 * st.night ? 2 : 1; return Math.min(3, n + ((st.kheElite ?? 1) > 1 && Math.random() < 0.5 ? 1 : 0)); }
-  const hpMul = (n) => (2.4 + 0.6 * n) * (1 + 0.35 * realm());
+  function chance() { if (!on() || st.night < 1) return 0; return Math.min(0.2, (0.008 + 0.005 * st.night + 0.006 * realm()) * (st.kheElite ?? 1)); }
+  function nAffix() { const r = realm(), x = Math.random(), n = r >= 6 && x < 0.18 ? 3 : (r >= 4 && x < 0.3) || x < 0.06 + 0.01 * st.night ? 2 : 1; return Math.min(3, n + ((st.kheElite ?? 1) > 1 && Math.random() < 0.5 ? 1 : 0)); }
+  const hpMul = (n) => (1.7 + 0.4 * n) * (1 + 0.12 * realm());
 
   function make(m, n, keys) {
     const a = keys ?? [...KEYS].sort(() => Math.random() - 0.5).slice(0, n), d = m.def, cf = a.includes("cuongphong");
-    m.def = { ...d, k: d.k * 1.18, r: d.r * 1.12, dmg: d.dmg * 1.3, speed: d.speed * (cf ? 1.5 : 1), run: d.run || cf, xp: d.xp * 4 + 2, stone: d.stone * 3 + 2, poise: Math.max(d.poise, 12), elite: true };
+    m.def = { ...d, k: d.k * 1.18, r: d.r * 1.12, dmg: d.dmg * 1.15, speed: d.speed * (cf ? 1.5 : 1), run: d.run || cf, xp: d.xp * 4 + 2, stone: d.stone * 3 + 2, poise: Math.max(d.poise, 12), elite: true };
     m.r = m.def.r; m.ea = a; m.hp = m.maxHp = m.hp * hpMul(a.length); m.eph = Math.random() * 6;
     m.ename = a.map((k) => AFFIX[k].vi).join(" · ");
     return m;
@@ -38,7 +38,7 @@ export function initTinhAnh({ st, mobs, near, makeMob, hurtHero, hurtStele, CT, 
     return m;
   }
   // nhận sát thương: Thiết Bì, được Hộ Thuẫn che
-  const dmgMul = (m) => (m.ea?.includes("thietbi") ? 0.55 : 1) * (m.guard > 0 && !m.ea?.includes("hothuan") ? 0.65 : 1);
+  const dmgMul = (m) => (m.ea?.includes("thietbi") ? 0.7 : 1) * (m.guard > 0 && !m.ea?.includes("hothuan") ? 0.75 : 1);
 
   function onKill(m) {
     if (!m.ea) return;
@@ -47,7 +47,7 @@ export function initTinhAnh({ st, mobs, near, makeMob, hurtHero, hurtStele, CT, 
       c.noElite = true; c.def = { ...c.def, k: c.def.k * 0.85, xp: c.def.xp, stone: 0 }; c.hp = c.maxHp = m.maxHp * 0.35; c.state = "move"; c.split2 = true;
       mobs.push(c); fx.sparks(c.x, c.z, 0.6, 10, "#c890ff", 5);
     }
-    if (m.ea.includes("huyette")) { blasts.push({ x: m.x, z: m.z, t: 1, R: 2.6, dmg: 26 * mobDmg() }); sfx?.play("deny", { x: m.x, z: m.z }); }
+    if (m.ea.includes("huyette")) { blasts.push({ x: m.x, z: m.z, t: 1, R: 2.6, dmg: 18 * mobDmg() }); sfx?.play("deny", { x: m.x, z: m.z }); }
     fx.ring(m.x, m.z, 1.4, "rgba(255,215,110,", 0.4, 4); fx.num(m.x, m.z, "Tinh anh", "#ffd860", true, 3);
   }
 

@@ -2,7 +2,7 @@
 //   Mỗi vùng: cảnh riêng (THEMES ở map.js) + bộ quái riêng (thay một phần quái gốc của Làng bằng quái vùng) + trùm riêng (đợt 5, 10, 15...).
 //   regionAt(start, n) -> vùng của đợt n (0 = đợt 1) · regionWaves(waves, R) -> bộ quái đã thay · buildRegionMenu(el, onPick)
 
-export const ORDER = ["lang", "coc", "hem", "hai", "thiet", "dai"];
+export const ORDER = ["lang", "coc", "hem", "hai", "thiet", "dai", "long"];
 // sub: quái gốc -> [[quái mới, tỉ lệ thay, hệ số số lượng]] (quái mới to hơn thì ra ít con hơn) · boss: trùm thay Cổ Thụ ở đợt trùm
 export const REGIONS = {
   lang: { vi: "Làng Thanh Thạch", icon: "🏚", theme: "lang", quai: "xác sống, Warrok, Heo Nanh, Thiết Ma Giáp", boss: ["boss"], trum: "Cổ Thụ Yêu Vương", sub: {} },
@@ -16,6 +16,9 @@ export const REGIONS = {
     sub: { zombie: [["zombie", 0.7], ["thietbinh", 0.3, 0.4]], spitter: [["thietno", 1]], heonanh: [["thietbinh", 1, 1.3]], warrok: [["warrok", 0.5], ["thietma", 0.5, 0.6]] } },
   dai: { vi: "Phi Thăng Đài", icon: "⛩", theme: "dai", quai: "Ảnh Sứ bóng đen, sét trời đánh xuống bãi", boss: ["huyetsu"], trum: "Huyết Nguyệt Sứ (dịch chuyển, trăng máu)", storm: true,
     sub: { runner: [["runner", 0.8], ["anhsu", 0.2, 0.35]], heonanh: [["anhsu", 1, 0.6]], warrok: [["warrok", 0.7], ["anhsu", 0.3, 1.2]] } },
+  // 12/12: vùng rồng - Hoả Long Con bay phun lửa, Băng Long bổ nhào, trùm Hắc Viêm Ma Long (phun lửa theo vệt, gọi rồng con)
+  long: { vi: "Long Uyên", icon: "🐉", theme: "long", quai: "Hoả Long Con bay phun lửa, Băng Long bổ nhào (lính kiếm không với tới - cần tháp cung)", boss: ["rongquy"], trum: "Hắc Viêm Ma Long (phun lửa, gọi rồng con)",
+    sub: { runner: [["runner", 0.75], ["rongcon", 0.25, 0.5]], spitter: [["spitter", 0.4], ["rongcon", 0.6, 0.8]], warrok: [["warrok", 0.6], ["rongxanh", 0.4, 0.35]], heonanh: [["heonanh", 0.6], ["rongcon", 0.4, 0.6]] } },
 };
 export const regionAt = (start, n) => REGIONS[ORDER[(ORDER.indexOf(start) + Math.floor(Math.max(0, n) / 5)) % ORDER.length]];
 export const regionId = (R) => ORDER.find((k) => REGIONS[k] === R) ?? "lang";
