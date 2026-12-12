@@ -13,12 +13,15 @@ import { NGO, ngoLv, showNgo } from "./ngodao.js";
 import { initThienThu } from "./thienthu.js";
 let TT = null;   // bảng Thiên Thư (phím C)
 import { NIGHT_SPECIALS, DAY_EVENTS, showEvent } from "./events.js";
+import { REGIONS, regionAt, regionWaves, buildRegionMenu, KHE, kheLoad, applyKhe } from "./vung.js";
+import { initTinhAnh } from "./tinhanh.js";
 import { pickOmen, showOmen } from "./omens.js";
 import { CHAPTERS, loadSave, saveRun, showTalk, buildStoryMenu } from "./story.js";
 import { daoLoad, daoMods, daoGain, daoAdd, initDao } from "./daodiem.js";
 import { initLotXac, FORMS } from "./lotxac.js";
 import { initTienHoa } from "./tienhoa.js";
 let STORY = null;   // chương đang chơi (chế độ Truyện) - null = Tự do
+let REG0 = "lang", REG = REGIONS.lang;   // Tự do (mục 11): vùng chọn đầu ván · vùng đang đứng (vô tận: 5 đợt đổi 1 lần)
 // ĐẠO ĐIỂM (daodiem.js): cộng điểm giữ qua ván, phím K · DM = hệ số đang áp (đọc lại khi cộng điểm giữa trận)
 let DAO = null, DM = daoMods(daoLoad("tudo"));
 const daoMode = () => (STORY ? "truyen" : "tudo");
@@ -90,6 +93,8 @@ const MOBS = {
   // chương 6 Phi Thăng Đài: trùm Huyết Nguyệt Sứ (dịch chuyển ra sau lưng chém, phóng 3 trăng máu, dưới nửa máu gọi Ảnh Sứ) · Ảnh Sứ (bóng đen nhanh)
   huyetsu: { sprite: "oni", vi: "Huyết Nguyệt Sứ", hp: 8000, speed: 3.2, run: true, dmg: 40, range: 1.9, r: 0.55, poise: 999, stone: 50, xp: 150, k: 1.2, tint: "#7a0010", tintA: 0.5, weapon: "dao", boss: true, blink: true },
   anhsu: { sprite: "oni", vi: "Ảnh Sứ", hp: 380, speed: 3.6, run: true, dmg: 20, range: 1.7, r: 0.42, poise: 30, stone: 3, xp: 6, k: 1, tint: "#100818", tintA: 0.75, weapon: "dao", alpha: 0.85 },
+  // 12/12 Tự do (mục 11 bước 3): TÂM MA - bóng tối của Quỷ Cơ, từ Kim Đan mỗi đợt kéo tới săn tướng (bỏ qua bia / công trình), lao chém có vạch báo
+  tamma: { sprite: "oni", vi: "Tâm Ma", hp: 260, speed: 3.3, run: true, dmg: 20, range: 1.8, r: 0.45, poise: 60, stone: 8, xp: 25, k: 1.05, tint: "#14061e", tintA: 0.72, weapon: "dao", hunter: true, charge: true, chargeCd: 3.2, alpha: 0.92 },
   sapling: { sprite: "treeman", vi: "Cây Non Yêu", hp: 150, speed: 1.9, run: false, dmg: 9, range: 1.1, r: 0.45, poise: 30, stone: 1, xp: 2, k: 0.42, tint: "#6ab020", sap: true },
 };
 const NIGHTS = [   // 05/12: máu quái không tăng theo đêm - đêm sau thêm nhiều quái to (Warrok, Heo Nanh, Thiết Ma Giáp)
@@ -129,11 +134,14 @@ function menuSaveUI() {   // nút Tiếp tục + dòng kỷ lục ở menu
 // VÔ TẬN (Tự do, 05/12): qua đêm 5 vẫn chơi tiếp - mỗi đêm thêm 20 % quái thường, 35 % quái to (tối đa x3 / x4), cứ 5 đêm 1 trùm (lần lượt 4 trùm)
 const ENDLESS = () => !STORY;
 const ENDLESS_BOSS = ["boss", "vuaheo", "thiettuong", "huyetsu"];
-function nightSpec(n) {
+function nightSpec(n) {   // Tự do: bộ quái đổi theo vùng của đợt n
+  const N = nightBase(n); return STORY ? N : { ...N, waves: regionWaves(N.waves, regionAt(REG0, n)) };
+}
+function nightBase(n) {
   if (n < NIGHTS.length || !ENDLESS()) return NIGHTS[Math.min(n, NIGHTS.length - 1)];
   const B = NIGHTS[3], k = n - 3, big = (t) => t === "warrok" || t === "heonanh" || t === "thietma";
   const waves = B.waves.map(([t, c]) => [t, Math.round(c * Math.min(big(t) ? 4 : 3, 1 + (big(t) ? 0.35 : 0.2) * k))]);
-  const boss = (n + 1) % 5 === 0; if (boss) waves.push([ENDLESS_BOSS[((n + 1) / 5 - 1) % ENDLESS_BOSS.length], 1]);   // đêm 10: Vua Heo, 15: Thiết Tướng, 20: Huyết Nguyệt Sứ, 25: Cổ Thụ...
+  const boss = (n + 1) % 5 === 0; if (boss) waves.push(["boss", 1]);   // 12/12: trùm của vùng đang đứng (regionWaves đổi "boss" thành trùm vùng)   // đêm 10: Vua Heo, 15: Thiết Tướng, 20: Huyết Nguyệt Sứ, 25: Cổ Thụ...
   return { dur: Math.min(140, 95 + 5 * k), rifts: B.rifts, waves, boss };
 }
 // cảnh giới: tu vi (diệt quái) đầy -> Độ Kiếp (G, 9 đạo sét giữa trận, mạnh vọt) hoặc chờ bình minh đột phá an toàn (mạnh ít hơn)
@@ -162,13 +170,13 @@ function markMob(m) { if (!m.dead && MARKS()) { if (!(m.mark > 0)) fx.sparks(m.x
 const DAY = FAST ? 6 : 28, NIGHT_K = FAST ? 0.35 : 1;
 
 // ---------- trạng thái ----------
-let S_ONI, S_ZOM, S_WAR, S_TREE, S_ONI_MOB, map, fx, Fm, CT, sfx, LX, TH;   // CT: công trình đặt ô (thanhtri.js)   // TH: chiêu tiến hoá (tienhoa.js)
+let S_ONI, S_ZOM, S_WAR, S_TREE, S_ONI_MOB, map, fx, Fm, CT, sfx, LX, TH, EL;   // EL: quái tinh anh (tinhanh.js)   // CT: công trình đặt ô (thanhtri.js)   // TH: chiêu tiến hoá (tienhoa.js)
 const ROOTS = [];   // gai rễ của trùm: { x, z, t (âm = đang báo), hit }
 const st = { phase: "menu", realm: 0, sub: 0, ngo: {}, ngoN: 0, reroll: 2, btQ: [], btT: 0, xp: 0, night: 0, t: 0, phaseT: 0, stele: 1000, steleMax: 1000, steleFlash: 0, stone: 14, kills: 0, paused: false, hitstop: 0, spawnQ: [], over: false, time: 0, slowmo: 1 };
 const hero = { x: 0, z: 3.2, dir: 0, face: [0, 1], hp: HERO.hp, maxHp: HERO.hp, anim: "dung", at: 0, act: null, combo: 0, comboT: 0, queued: null,
   cd: { q: 0, e: 0, r: 0, dash: 0, f: 0 }, inv: 0, hurt: 0, dead: false, respawn: 0, weapon: "dao", trail: [], dashT: 0, dashV: [0, 0], ghosts: [], buff: null, moving: false };
 const mobs = [], stones = [], shots = [], orbs = [], mshots = [];   // mshots: cục độc quái phun
-const mobDmg = () => (1 + Math.max(0, st.night - 1) * 0.25) * (STORY?.dmgMul ?? 1);   // quái đánh đau dần theo đêm   // orbs: hạt Linh Khí (tu vi) phải gom
+const mobDmg = () => (1 + Math.max(0, st.night - 1) * 0.25) * (STORY?.dmgMul ?? st.kheDmg ?? 1);   // quái đánh đau dần theo đêm   // orbs: hạt Linh Khí (tu vi) phải gom
 const keys = new Set(); const mouse = { x: 0, y: 0, wx: 0, wz: 0, down: false };
 // ĐIỆN THOẠI (05/12): cảm ứng -> cần gạt + nút (touch.js), tự ngắm quái gần nhất, nhẹ hơn (ít quái cùng lúc, bỏ bóng dài của quái, nhìn rộng hơn)
 const TOUCH = isTouchDevice(); let TC = null; if (TOUCH) { document.body.classList.add("touch"); FIT = true; V.zoom = 1; resize(); }
@@ -194,7 +202,7 @@ function damage(m, amt, o = {}) {
   if (m.dead) return 0;
   st.dbgDmg = (st.dbgDmg ?? 0) + 1;
   const crit = o.crit ?? (o.canCrit !== false && Math.random() < 0.14 + (st.critC ?? 0) + DM.crit);
-  const v = Math.round(amt * (crit ? st.critM ?? 1.8 : 1) * (m.frozen > 0 ? 1.25 : 1) * (m.chill > 0 ? 1.2 : 1) * (TH?.vuln(m) ?? 1));   // chill: Trận Đài Băng tầng 7 Phá Giáp
+  const v = Math.round(amt * (crit ? st.critM ?? 1.8 : 1) * (m.frozen > 0 ? 1.25 : 1) * (m.chill > 0 ? 1.2 : 1) * (TH?.vuln(m) ?? 1) * (EL?.dmgMul(m) ?? 1));   // chill: Trận Đài Băng tầng 7 Phá Giáp
   m.hp -= v; m.flash = 1;
   if (o.kb) { const dx = m.x - (o.fromX ?? hero.x), dz = m.z - (o.fromZ ?? hero.z), d = Math.hypot(dx, dz) || 1, kb = o.kb / (m.def.poise ? 2.5 : 1); m.kbx += dx / d * kb; m.kbz += dz / d * kb; }
   if (o.stun) m.stun = Math.max(m.stun, o.stun);
@@ -216,7 +224,7 @@ function kill(m, o) {
   if (o?.src === "ct") st.ctKills = (st.ctKills ?? 0) + 1;
   if (o?.src === "ct") st.stone += Math.floor(m.def.stone * (st.dropMul ?? 1) + Math.random());
   else for (let i = 0; i < Math.floor(m.def.stone * (st.dropMul ?? 1) + Math.random()); i++) stones.push({ x: m.x + (Math.random() - 0.5) * 0.8, z: m.z + (Math.random() - 0.5) * 0.8, v: 1, t: 0, h: 0.6, vh: 2 + Math.random() * 2 });
-  Fm?.onKill?.(m); CT?.onKill?.(m);
+  Fm?.onKill?.(m); CT?.onKill?.(m); EL?.onKill(m);
   if (DM.br.E === "B" && (o?.src === "e" || o?.src === "moon")) {   // Đạo Điểm nhánh Huyết Bạo: nổ máu quanh 2 m
     fx.ring(m.x, m.z, 2, "rgba(255,40,60,", 0.35, 5); fx.blood(m.x, m.z, 14);
     for (const q of near(m.x, m.z, 2, [])) if (q !== m && !q.dead) damage(q, 34 * 0.4 * dmK("e") * (st.power ?? 1), { canCrit: false, src: "hbao", fromX: m.x, fromZ: m.z, kb: 2 });
@@ -577,7 +585,7 @@ function foeOf(m, dt) {
 // Thiết Tướng Quân: pháo kích - 5 vòng đỏ quanh tướng, 1,2 s sau nổ
 const SHELLS = [];
 function updateShells(dt) {
-  if (STORY?.storm && st.phase === "night" && !hero.dead && (st.stormT = (st.stormT ?? 3) - dt) <= 0) { st.stormT = Math.max(1.2, 2.6 - st.night * 0.2);
+  if ((STORY ?? REG)?.storm && st.phase === "night" && !hero.dead && (st.stormT = (st.stormT ?? 3) - dt) <= 0) { st.stormT = Math.max(1.2, 2.6 - st.night * 0.2);
     const a = Math.random() * 6.28, r = 1.5 + Math.random() * 6; SHELLS.push({ x: hero.x + Math.cos(a) * r, z: hero.z + Math.sin(a) * r, t: 1, t0: 1, dmg: 30, set: true }); }
   // 10/12: pháo chỉ bắn khi tướng trong 18 m quanh trùm (trước: bắn tới mọi nơi), không quả nào rơi ngay chân, lướt né tránh được, nhẹ hơn (0,8 -> 0,55)
   for (const b of mobs) if (b.def.artillery && !b.dead && b.state !== "spawn" && (b.artT = (b.artT ?? 4) - dt) <= 0) {
@@ -705,20 +713,25 @@ function updateShots(dt) {
 
 // ---------- quái ----------
 let mobId = 0, curMob = null;
+const def0 = (t) => MOBS[t] ?? {};
 function spawnMob(type, rift) {
   const r = map.rifts[rift], m = makeMob(type, r.x + (Math.random() - 0.5) * 3, r.z + (Math.random() - 0.5) * 2);
-  mobs.push(m); fx.sparks(m.x, m.z, 0.5, 6, "#ff3030", 3);
+  if (def0(type).hunter) { const R = st.realm ?? 0; m.hp = m.maxHp = m.hp * (1 + 0.7 * R); m.def = { ...m.def, dmg: m.def.dmg * (1 + 0.15 * R) }; m.noElite = true;
+    if (!st.tammaSeen) { st.tammaSeen = true; banner("☯ Tâm Ma tìm tới", "bóng tối của chính ngươi - nó chỉ săn tướng, lao chém theo vạch đỏ", 3.5); sfx?.play("horn"); } }
+  EL?.roll(m); mobs.push(m);
+  if (m.ea && !st.eliteSeen) { st.eliteSeen = true; banner("★ Quái tinh anh xuất hiện", "vòng màu dưới chân = ấn đặc biệt · hạ được rơi nhiều linh thạch + tu vi", 3.5); } fx.sparks(m.x, m.z, 0.5, 6, "#ff3030", 3);
   if (m.def.boss) { st.boss = m; $("boss").querySelector("b").textContent = m.def.vi; banner(m.def.vi + " giáng lâm", `trùm đợt ${st.night + 1} - né vòng đập đỏ!`, 3); sfx?.play("horn"); fx.shake(12); }
   return m;
 }
 function makeMob(type, x, z) {
   const def = MOBS[type], S = { warrok: S_WAR, treeman: S_TREE, oni: S_ONI_MOB }[def.sprite] ?? S_ZOM;
-  const m = { id: ++mobId, type, def, S, r: def.r, x, z, hp: def.hp * (STORY ? (def.boss ? 1 : 1 + st.night * 0.12) : 1) * (STORY?.hpMul ?? 1), maxHp: 0, state: "spawn", anim: "dung", at: Math.random(), dir: 0,
+  const m = { id: ++mobId, type, def, S, r: def.r, x, z, hp: def.hp * (STORY ? (def.boss ? 1 : 1 + st.night * 0.12) : 1) * (STORY?.hpMul ?? st.kheHp ?? 1), maxHp: 0, state: "spawn", anim: "dung", at: Math.random(), dir: 0,
     flash: 0, kbx: 0, kbz: 0, stun: 0, slow: 0, slowT: 0, burn: 0, burnT: 0, frozen: 0, atkCd: 0.5 + Math.random(), dead: false, deadT: 0, spawnT: 0, slamCd: 6 + Math.random() * 4, tele: null, wob: Math.random() * 6 };
   m.maxHp = m.hp;
   return m;
 }
 function updateMobs(dt) {
+  EL?.update(dt);
   for (let i = mobs.length - 1; i >= 0; i--) {
     const m = mobs[i], def = m.def; curMob = m;
     m.flash = Math.max(0, m.flash - dt * 6);
@@ -747,8 +760,8 @@ function updateMobs(dt) {
       if (Math.random() < dt * 8) fx.embers(m.x, m.z, 1, "#ffd060", 0.6); continue;
     }
     const node = def.siege ? siegeNode(m) : null;
-    const dh = Math.hypot(hero.x - m.x, hero.z - m.z), toHero = !node && !hero.dead && dh < (def.slam ? 9 : def.siege ? 13 : 7);   // phá trận hết trận để phá thì quay sang đánh người
-    const foe = STORY?.factions && !node && !toHero && !def.boss && !def.ranged ? foeOf(m, dt) : null;   // chương 5: gặp phe kia thì đánh nhau
+    const dh = Math.hypot(hero.x - m.x, hero.z - m.z), toHero = !node && !hero.dead && (def.hunter || dh < (def.slam ? 9 : def.siege ? 13 : 7));   // phá trận hết trận để phá thì quay sang đánh người
+    const foe = (STORY ?? REG)?.factions && !node && !toHero && !def.boss && !def.ranged ? foeOf(m, dt) : null;   // chương 5: gặp phe kia thì đánh nhau
     const sol = !node && !toHero && !foe && !def.ranged && !def.fly ? CT.blocker(m) : null;   // lính trại kiếm ra chặn: đứng lại đánh lính
     const tx = node ? node.x : toHero ? hero.x : foe ? foe.x : sol ? sol.x : 0, tz = node ? node.z : toHero ? hero.z : foe ? foe.z : sol ? sol.z : 0, tr = node ? 0.6 : toHero || foe || sol ? 0.4 : 1.3;
     const dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz) || 0.01;
@@ -882,10 +895,26 @@ function banner(t1, t2 = "", dur = 2.2) {
   const b = document.getElementById("banner"); b.querySelector("b").textContent = t1; b.querySelector("i").textContent = t2;
   b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove("show"), dur * 1000);
 }
+// đổi vùng giữa ván (ban ngày, bãi trống quái): dựng lại tấm đất + đồ trang trí, GIỮ ô xây + công trình; fx vẽ vết máu lên tấm đất mới
+function setRegion(R) {
+  if (!R || R === REG) return; REG = R;
+  const nm = createMap(V, 7 + ORDER_SEED(R) * 13, THEMES[R.theme] ?? THEMES.lang), g0 = map.ground, slots = map.slots;
+  Object.assign(g0, nm.ground); Object.assign(map, nm, { ground: g0, slots });
+  fx.flash("#fff", 0.6); fx.shake?.(4); sfx?.play("horn");
+  const bs = R.boss.map((b) => MOBS[b]?.vi ?? b).join(" + ");
+  banner(`${R.icon} Tiến vào ${R.vi}`, `${R.quai} · trùm đợt ${st.night + 5}: ${bs}`, 5);
+  regLine();
+  log("ĐỔI VÙNG", R.vi, "đợt", st.night + 1);
+}
+// dòng dưới thanh bia (Tự do): vùng · Thiên Tượng · Huyết Khế đang bật
+function regLine() { const om = st.omen, ks = (st.khe ?? "").split(".").filter((k) => KHE[k]);
+  $("omenB").innerHTML = `${REG.icon} <b>${REG.vi}</b> <small>${om ? om.icon + " " + om.vi + " · " + om.good : ""}</small>${ks.length ? ` <small style="color:#ffb090">· 🩸 ${ks.map((k) => KHE[k].vi).join(", ")}</small>` : ""}`; }
+const ORDER_SEED = (R) => Object.values(REGIONS).indexOf(R);
 function startDay(first = false) {
   bot.built = 0; CT?.newDay?.();
   st.phase = "day"; st.phaseT = first ? (FAST ? 4 : 35) : DAY;
-  if (!first) { const g = 8 + (st.dawnStone ?? 0); st.stone += g; hero.hp = hero.maxHp; st.stele = Math.min(st.steleMax, st.stele + st.steleMax * ((STORY?.steleHeal ?? 0.1) + DM.dawn)); banner("Nghỉ giữa đợt", `+${g} linh thạch · Đợt ${st.night + 1} sắp tới - xây / nâng công trình`, 3); sfx?.play("levelUp");
+  if (!first && !STORY && st.night % 5 === 0 && regionAt(REG0, st.night) !== REG) setTimeout(() => setRegion(regionAt(REG0, st.night)), 3200);   // vô tận: hết 5 đợt -> sang vùng kế
+  if (!first) { const g = 8 + (st.dawnStone ?? 0); st.stone += g; if (!st.kheNoHeal) hero.hp = hero.maxHp; st.stele = Math.min(st.steleMax, st.stele + st.steleMax * ((STORY?.steleHeal ?? 0.1) + DM.dawn) * (st.kheNoHeal ? 0.5 : 1)); banner("Nghỉ giữa đợt", `+${g} linh thạch · Đợt ${st.night + 1} sắp tới - xây / nâng công trình`, 3); sfx?.play("levelUp");
     if (xpFull() && !st.kiep) realmUp(false); }
   else banner("Huyết Nguyệt: Trấn Thành", "Ban ngày: bấm ô đá ven đường để xây tháp, bấm tháp để nâng tầng · Enter để gọi đợt quái sớm", 4.5);
   st.cardDone = false;
@@ -989,6 +1018,7 @@ function startNight() {
   for (let i = 0; i < (st.nextWarrok ?? 0); i++) st.spawnQ.push({ t: span * (0.3 + Math.random() * 0.4), type: "warrok", rift: rift() });
   if (st.nextMob > 1) for (const q of st.spawnQ.filter((q) => q.type === "zombie" || q.type === "runner")) if (Math.random() < st.nextMob - 1) st.spawnQ.push({ ...q, t: q.t + Math.random() * 3 });
   st.nextWarrok = 0; st.nextMob = 1;
+  if (!STORY && ((st.realm ?? 0) >= 2 || st.kheTam)) for (let i = 0, n = Math.min(6, Math.max(0, st.realm - 1) + (st.kheTam ? 1 : 0)); i < n; i++) st.spawnQ.push({ t: span * (0.15 + 0.7 * (i + Math.random() * 0.5) / n), type: "tamma", rift: rift() });   // Kim Đan 1 con, Nguyên Anh 2... tối đa 5
   if (flag("trum") && !st.trumT) { st.trumT = 1; st.spawnQ.push({ t: 0.2, type: MOBS[flag("trum")]?.boss ? flag("trum") : "boss", rift: 0 }); }   // thử: trùm ra ngay đêm đầu (#trum=hailong chọn trùm)
   // đêm đặc biệt: đêm 2-4, 60% (hoặc #dacbiet=id để thử)
   const force = flag("dacbiet"), sp = force ? NIGHT_SPECIALS.find((q) => q.id === force) : !N.siege && !N.boss && !(STORY?.id >= 3) && st.night >= 1 && (st.night <= 3 || (ENDLESS() && st.night >= NIGHTS.length)) && Math.random() < 0.6 ? NIGHT_SPECIALS[Math.floor(Math.random() * NIGHT_SPECIALS.length)] : null;
@@ -1023,6 +1053,7 @@ function updatePhase(dt) {
     if (BOT) { log("BIA bị đánh", JSON.stringify(st.steleBy ?? {}), "| 2 phe đánh nhau", st.foeHits ?? 0); st.steleBy = {}; }
     st.night++; st.special = null; st.fog = false;
     if (ENDLESS() && st.night > NIGHTS.length) daoPoint("wave", st.night, `trụ qua đợt ${st.night}`);
+    if (!STORY && st.kheHeat && st.night % 5 === 0) setTimeout(() => daoPoint("wave", "khe" + st.night, `🩸 Huyết Khế qua đợt ${st.night}`, st.kheHeat), 2600);
     if (st.night >= NIGHTS.length && !ENDLESS()) win();
     else { if (ENDLESS() && st.night === NIGHTS.length) { daoPoint("win", 0, "vượt 5 đêm Tự do", 3); banner("Vượt 5 đợt - VÔ TẬN", "quái kéo tới không dứt, trụ được bao nhiêu đợt?", 3.5); }
       startDay(); saveVan(); }
@@ -1031,7 +1062,7 @@ function updatePhase(dt) {
 function win() { st.phase = "win"; st.over = true; sfx?.play("levelUp"); daoPoint("win", STORY?.id ?? 0, STORY ? "thắng " + STORY.vi : "thắng ván Tự do", 3); if (STORY) { saveRun(st, STORY, true); storyTalk(STORY.talk.win, () => showEnd(true)); } else showEnd(true); }
 function lose() { if (BOT) log("BIA bị đánh", JSON.stringify(st.steleBy ?? {})); st.phase = "lose"; st.over = true; fx.flash("#400", 0.6); if (STORY) { saveRun(st, STORY, false); storyTalk(STORY.talk.lose, () => showEnd(false)); } else showEnd(false); }
 // chơi lại: Truyện -> nạp lại trang với #truyen=N (vào thẳng chương), Tự do -> nạp lại
-function restart(ch) { location.hash = ch ? "truyen=" + ch : ""; location.reload(); }
+function restart(ch) { location.hash = ch ? "truyen=" + ch : "tudo=" + REG0; location.reload(); }
 function showEnd(ok) {
   clearVan(); const RC = saveRec(ok);
   const el = document.getElementById("end"); el.classList.add("show");
@@ -1331,6 +1362,7 @@ function render(t) {
   for (const m of mobs) if (!m.bl && (m.def.boss || onScr(m.x, m.z, 3))) drawList.push({ z: m.z - (m.dead ? 0.5 : 0), m });
   if (!hero.dead) drawList.push({ z: hero.z, hero: true });
   for (const d of map.decor) if (onScr(d.x, d.z, 6)) drawList.push({ z: d.z, d });
+  EL?.drawBlasts(ctx, t);
   drawList.push({ z: 0, stele: true });
   for (const r of ROOTS) if (r.t >= 0) drawList.push({ z: r.z, fn: () => drawRoot(r) });
   for (const n of Fm.drawables()) drawList.push(n);
@@ -1345,6 +1377,7 @@ function render(t) {
       const m = it.m, A = m.S.anims[m.anim], f = frameAt(A, m.at), [sx, sy] = V.ts(m.x, m.z, m.def.fly ? 0.45 + Math.sin(t * 3 + m.id) * 0.12 : 0);
       if (sx < -150 || sx > W + 150 || sy < -250 || sy > H + 100) continue;
       const alpha = (m.state === "spawn" ? Math.min(1, m.spawnT / 0.6) : m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - A.dur - 1) / 1.5) : 1) * (m.def.alpha ?? 1);
+      if (m.ea) EL.drawUnder(ctx, m, sx, sy, t);
       if (!m.dead && m.frozen <= 0) drawMobRim(m, f, sx, sy, k * m.def.k, alpha);
       drawChar(ctx, m.S, m.anim, m.dir, f, sx, sy, k * m.def.k, { white: m.flash, alpha, tint: m.frozen > 0 ? "#9fdcff" : undefined, weapon: m.def.weapon });
       if (m.def.tint && !m.dead && m.frozen <= 0) { ctx.globalAlpha = (m.def.tintA ?? 0.25) * alpha; drawChar(ctx, m.S, m.anim, m.dir, f, sx, sy, k * m.def.k, { tint: m.def.tint }); ctx.globalAlpha = 1; }
@@ -1352,7 +1385,8 @@ function render(t) {
       if (m.mark > 0 && !m.dead) { const my = sy - (headH(m) + 0.35) * HY * V.k, r = 7 + Math.sin(t * 9) * 1.2; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, m.mark);
         ctx.strokeStyle = "#ff2a40"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, my, r, 0, 7); ctx.stroke(); ctx.fillStyle = "#ff5a6a"; ctx.beginPath(); ctx.moveTo(sx, my - r * 0.75); ctx.lineTo(sx + r * 0.45, my); ctx.lineTo(sx, my + r * 0.75); ctx.lineTo(sx - r * 0.45, my); ctx.fill(); ctx.restore(); }
       if (!m.dead && m.hp < m.maxHp) { const bw = m.def.r * 2.2 * V.k, hy = headH(m) * HY * V.k;
-        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(sx - bw / 2, sy - hy, bw, 4); ctx.fillStyle = m.def.slam ? "#ff9030" : "#e02030"; ctx.fillRect(sx - bw / 2, sy - hy, bw * Math.max(0, m.hp / m.maxHp), 4); }
+        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(sx - bw / 2, sy - hy, bw, 4); ctx.fillStyle = m.def.elite ? "#ffc840" : m.def.slam ? "#ff9030" : "#e02030"; ctx.fillRect(sx - bw / 2, sy - hy, bw * Math.max(0, m.hp / m.maxHp), 4); }
+      if (m.ea || m.def.hunter) EL.drawOver(ctx, m, sx, sy, t);
     } else if (it.hero) {
       for (const g of hero.ghosts) { const [gx, gy2] = V.ts(g.x, g.z, 0); drawChar(ctx, S_ONI, g.anim, g.dir, g.f, gx, gy2, k, { tint: "#ff2040", alpha: g.life * 2 }); }
       const A = S_ONI.anims[hero.anim], f = frameAt(A, hero.at), [sx, sy] = V.ts(hero.x, hero.z, 0);
@@ -1778,7 +1812,9 @@ async function boot() {
   [S_ONI, S_ZOM, S_WAR, S_TREE] = await Promise.all([loadChar("oni", (p) => { prog[0] = p; up(); }), loadChar("zombiegirl", (p) => { prog[1] = p; up(); }), loadChar("warrok", (p) => { prog[2] = p; up(); }), loadChar("treeman", (p) => { prog[3] = p; up(); })]);
   S_ONI_MOB = { ...S_ONI, anims: { ...S_ONI.anims, danh: S_ONI.anims.chem1, trung_don: S_ONI.anims.dung, chet: S_ONI.anims.dung } };   // Quỷ Cơ thiếu động tác trúng đòn / chết -> mượn
   const tCh = CHAPTERS.find((c) => c.id === +flag("truyen"));   // 05/12: Truyện mở lại trên bãi ngang
-  map = createMap(V, 7 + (tCh?.id ?? 0) * 11, THEMES[flag("vung") ?? tCh?.theme] ?? THEMES.lang); fx = createFx(V, map.ground);   // #vung=hem để xem cảnh riêng
+  const tiep = flag("tiep") && !tCh ? loadVan() : null;   // tiếp tục ván Tự do: trang tải lại với đúng vùng
+  if (!tCh) { REG0 = REGIONS[tiep?.st?.reg0 ?? flag("tudo")] ? tiep?.st?.reg0 ?? flag("tudo") : "lang"; REG = regionAt(REG0, tiep ? tiep.st.night ?? 0 : (+flag("night", 1) || 1) - 1); }
+  map = tCh || flag("vung") ? createMap(V, 7 + (tCh?.id ?? 0) * 11, THEMES[flag("vung") ?? tCh?.theme] ?? THEMES.lang) : REG === REGIONS.lang ? createMap(V, 7, THEMES.lang) : createMap(V, 7 + ORDER_SEED(REG) * 13, THEMES[REG.theme]); fx = createFx(V, map.ground);   // #vung=hem để xem cảnh riêng
   try { sfx = createBattleSound({ listener: () => ({ x: hero.x, z: hero.z, dist: 18, rx: 1, rz: 0 }) }); sfx.mount?.($("sound")); } catch (e) { log("không có âm thanh", e.message); sfx = null; }
   LX = initLotXac({ V, fx, sfx: { play: (...a) => sfx?.play(...a) }, st, hero, near, damage, log, getZoom: () => V.zoom, setZoom: (z) => { V.zoom = z; V.k = baseK() * V.zoom; } });
   TH = initTienHoa({ st, hero, fx, sfx: { play: (...a) => sfx?.play(...a) }, near, damage, ghostSwing, kiemKhi, later, ACTS, dmK, power: () => WEAPONS[hero.weapon].dmg * (st.power ?? 1) });
@@ -1788,6 +1824,7 @@ async function boot() {
     const tint = u.lead ? "#e8c060" : u.kind === "kiem" ? "#5a80d0" : "#6aa848";
     drawChar(ctx, S_ONI, u.anim, u.dir, f, sx, sy, k, { weapon: u.kind === "kiem" ? "dao" : null, white: u.hurt * 0.4 });
     ctx.globalAlpha = 0.55; drawChar(ctx, S_ONI, u.anim, u.dir, f, sx, sy, k, { tint }); ctx.globalAlpha = 1; } });
+  EL = initTinhAnh({ st, mobs, near, makeMob, hurtHero, hurtStele, CT, fx, sfx: { play: (...a) => sfx?.play(...a) }, mobDmg, V, GY, HY, headH, hero, log, on: () => !STORY && !XEM });
   Fm.nodes.length = 0; $("fmode").style.display = "none"; $("fhud").style.display = "none";   // bãi ngang (mục 10): bỏ trận pháp vẽ tay F - bước 2 thay bằng công trình đặt ô
   input();
   TT = initThienThu({ st, hero, REALMS, SUBS, ACTS, HERO, TH });
@@ -1804,6 +1841,8 @@ async function boot() {
       if (ch.steleMax) st.stele = st.steleMax = ch.steleMax;   // bia mạnh dần theo chương
       $("realm").textContent = "· " + REALMS[st.realm].vi; log("TRUYỆN", ch.vi, "cảnh giới", REALMS[R0].vi, SUBS[S0]);
     }
+    if (!ch) { st.reg0 = REG0; if (!RESUME) st.khe = (BOT ? (flag("khe") ?? "").split(".") : kheLoad()).filter((k) => KHE[k]).join(".");
+      log("VÙNG", REG.vi, "(bắt đầu", REGIONS[REG0].vi + ")"); }
     applyDao(true); log("ĐẠO ĐIỂM", daoMode(), JSON.stringify(daoLoad(daoMode()).lv));
     $("menu").classList.add("hide"); st.night = Math.min(ENDLESS() ? 99 : NIGHTS.length - 1, (+flag("night", 1) || 1) - 1);   // thử: #night=10 vào thẳng đêm vô tận
     const om = ch ? { id: "truyen", icon: "📜", vi: ch.vung, sub: ch.vi, good: ch.sub, bad: "", apply() {} } : pickOmen(RESUME && !ch ? RESUME.omen : flag("omen")); st.omen = om;
@@ -1812,10 +1851,10 @@ async function boot() {
       $("omenB").innerHTML = `${om.icon} <b>${om.vi}</b> <small>${om.good} · ${om.bad}</small>`; $("omenB").style.display = "block";
       if (RESUME) {   // tiếp tục ván đã lưu: chỉ số + Ngộ Đạo + công trình, vào ban ngày của đêm đã tới
         const R = RESUME; Object.assign(st, R.st); st.ngo = { ...R.ngo }; st.btQ = []; Object.assign(hero, R.hero); hero.hp = hero.maxHp; TRAIL_L = 0.2 * (1 + 0.12 * st.realm);
-        TH?.sync(); CT.load(R.ct); $("realm").textContent = "· " + REALMS[st.realm].vi;
+        TH?.sync(); if (!STORY) applyKhe(st, (st.khe ?? "").split(".").filter(Boolean)); CT.load(R.ct); $("realm").textContent = "· " + REALMS[st.realm].vi;
         st.phase = "day"; st.phaseT = 35; banner("Tiếp tục ván", `Đợt ${st.night + 1} · ${REALMS[st.realm].vi} ${SUBS[st.sub]} · ${CT.list.length} công trình`, 3); log("NẠP VÁN đêm", st.night + 1, "tháp", CT.list.length);
         if (STORY) reviveAllies();
-      } else { st.phase = "day"; startDay(true); } log("THIÊN TƯỢNG", om.vi);
+      } else { if (!ch) applyKhe(st, (st.khe ?? "").split(".").filter(Boolean)); st.phase = "day"; startDay(true); } log("THIÊN TƯỢNG", om.vi, "| khế", st.khe ?? "");
       if (flag("hx")) { hero.x = +flag("hx"); V.camX = hero.x; }
       if (flag("ctthu")) setTimeout(() => {   // thử bấm thật: ô xây đầu -> bảng -> nút xây
         const s = map.slots[0], [x, y] = V.ts(s.x, s.z, 0), e0 = document.elementFromPoint(x, y);
@@ -1838,17 +1877,20 @@ async function boot() {
       }
     };
     if (ch) { begin(); $("omenB").innerHTML = `📜 <b>${ch.vi}</b> <small>${ch.vung}</small>`; }
-    else if (RESUME) begin();   // tiếp tục ván: giữ Thiên Tượng cũ, không hiện bảng
+    else if (RESUME) { begin(); regLine(); }   // tiếp tục ván: giữ Thiên Tượng cũ, không hiện bảng
     else { st.choosing = true;
-      const ok = showOmen(om, () => { st.choosing = false; begin(); });
+      const ok = showOmen(om, () => { st.choosing = false; begin(); regLine(); });
       if (BOT) setTimeout(ok, 300); }
     if (BOT) { log("BẮT ĐẦU tự chơi"); }
   };
-  $("go").onclick = () => go();   // ván mới: ván cũ đã lưu bị thay ở bình minh đầu tiên của ván mới
-  const rb = menuSaveUI(); rb.onclick = () => { const sv = loadVan(); if (!sv) return; RESUME = sv; const ch = sv.ch ? CHAPTERS.find((c) => c.id === sv.ch) : null; go(ch); };
-  $("story").onclick = () => { $("modes").style.display = "none"; const L = buildStoryMenu($("storyList"), (c) => restart(c.id)); L.classList.add("show");
-    L.querySelector(".back").onclick = () => { L.classList.remove("show"); $("modes").style.display = ""; }; };
-  if (tCh) go(tCh); else if (BOT) go();
+  $("go").onclick = () => { $("modes").style.display = "none"; $("menu").classList.add("picking"); const L = buildRegionMenu($("storyList"), (id) => { location.hash = "tudo=" + id; location.reload(); }); L.classList.add("show");   // Tự do: chọn vùng trước
+    L.querySelector(".back").onclick = () => { L.classList.remove("show"); $("modes").style.display = ""; $("menu").classList.remove("picking"); }; };   // ván mới: ván cũ đã lưu bị thay ở bình minh đầu tiên của ván mới
+  const rb = menuSaveUI(); rb.onclick = () => { const sv = loadVan(); if (!sv) return; const ch = sv.ch ? CHAPTERS.find((c) => c.id === sv.ch) : null;
+    if (!ch) { location.hash = "tiep=1"; location.reload(); return; }   // Tự do: tải lại để dựng đúng cảnh vùng
+    RESUME = sv; go(ch); };
+  $("story").onclick = () => { $("modes").style.display = "none"; $("menu").classList.add("picking"); const L = buildStoryMenu($("storyList"), (c) => restart(c.id)); L.classList.add("show");
+    L.querySelector(".back").onclick = () => { L.classList.remove("show"); $("modes").style.display = ""; $("menu").classList.remove("picking"); }; };
+  if (tCh) go(tCh); else if (tiep) { RESUME = tiep; go(); } else if (flag("tudo") || BOT) go();
   if (XEM) startXem();
   if (flag("selftest") === "1") {   // thử bấm thật: điểm giữa nút / màn hình phải trúng đúng phần tử
     const r = $("go").getBoundingClientRect(), el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -1869,4 +1911,4 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 boot().catch((e) => { log("LỖI nạp", e.message); $("loadT").textContent = "Lỗi tải: " + e.message; });
-window.HN = { st, hero, mobs, Fm: () => Fm, CT: () => CT, LX: () => LX, TH: () => TH, realmUp };
+window.HN = { st, hero, mobs, Fm: () => Fm, CT: () => CT, LX: () => LX, TH: () => TH, realmUp, EL: () => EL, startNight: () => startNight(), setRegion: (id) => setRegion(REGIONS[id]), spec: (n) => nightSpec(n), reg: () => REG.vi };

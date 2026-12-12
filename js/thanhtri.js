@@ -6,7 +6,7 @@
 //   CT.hover(sx, sy, wx, wz) · CT.isOpen() · CT.close() · CT.botBuild() · CT.list (các tháp đã dựng)
 
 import { dirOf } from "./sprites.js";
-import { drawTowerArt, drawUpBeam, TRIM } from "./towerart.js";
+import { drawTowerArt, drawUpBeam, TRIM, towerThumb, bandOf, BAND_VI } from "./towerart.js";
 
 export const MAXT = 10;
 const G = 1.12;   // mỗi tầng mạnh thêm 12 % (05/12: công trình yếu đi nhưng rẻ hơn)
@@ -56,6 +56,7 @@ const OFF = [[-0.2, -0.75], [-0.2, 0.75], [0.55, 0], [-0.95, 0], [1.1, 0]];   //
 const RALLY_R = 7;   // cờ tập hợp cắm được trong 7 m quanh trại
 
 export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, log, drawUnit }) {
+  const ucost = (type, t) => Math.round(upCost(type, t) * (st.ctCost ?? 1)), bcost = (type) => Math.round(TOWERS[type].cost * (st.ctCost ?? 1));   // Huyết Khế Bần Hàn: đắt hơn
   const list = [], shots = [], fires = [], rains = [], falls = [], units = [], poisons = [];
   let sel = null, hov = null, menuT = 0, rallyMode = false;
   const _n = [];
@@ -302,59 +303,112 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
   }
   const el = document.createElement("div"); el.id = "ctMenu"; document.body.appendChild(el);
   const css = document.createElement("style"); css.textContent = `
-#ctMenu{position:fixed;display:none;z-index:103;width:300px;overflow-x:hidden;overflow-y:auto;padding:10px 12px;background:rgba(16,13,15,.95);border:1px solid #8a6a3a;border-radius:5px;color:#f0e2c4;font:13px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:0;box-shadow:0 6px 24px rgba(0,0,0,.6);pointer-events:auto;text-align:left}
-#ctMenu *{letter-spacing:0}
-#ctMenu h4{margin:0 22px 4px 0;font:700 16px "Segoe UI",Tahoma,sans-serif;color:#ffd98a}
-#ctMenu .stone{color:#cdbb98;font-size:12px;margin:0 0 6px}#ctMenu .stone b{color:#8ff0ff}
-#ctMenu .grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;margin-bottom:6px;padding:5px 8px;background:rgba(255,255,255,.04);border-radius:4px;font-size:12px;color:#cdbb98}
-#ctMenu .grid div{white-space:nowrap;overflow:hidden;text-overflow:clip}#ctMenu .grid b{color:#f4e6c8;font-size:13px}#ctMenu .grid i{font-style:normal;color:#9fe07a;font-size:11px}
-#ctMenu .ctsk{display:grid;grid-template-columns:26px 1fr auto;column-gap:8px;align-items:center;margin:3px 0;padding:3px 8px;line-height:1.35;border:1px solid #3a2e26;border-radius:4px;background:rgba(255,255,255,.02)}
-#ctMenu .ctsk .ic{grid-row:1/3;font-size:18px;text-align:center}
-#ctMenu .ctsk .nm{font-weight:700;color:#e8d8b8}#ctMenu .ctsk .nm small{font-weight:400;color:#a89878}
-#ctMenu .ctsk .tg{font-size:11px;white-space:nowrap;color:#a89878}
-#ctMenu .ctsk .ds{grid-column:2/4;font-size:12px;color:#b8a888}
-#ctMenu .ctsk.on{background:rgba(255,220,140,.07);border-color:#6a5434}#ctMenu .ctsk.on .tg{color:#9fe07a}
-#ctMenu .ctsk.nx{border-color:#d6a84a;box-shadow:0 0 0 1px #d6a84a55,0 0 10px #d6a84a33}#ctMenu .ctsk.nx .tg{color:#ffd860}
-#ctMenu .ctsk.lk{opacity:.45}
-#ctMenu button.flag{margin:2px 0 6px;background:#1e2430;border-color:#4a6a8a}#ctMenu button.flag.on{background:#2a3e58;border-color:#8ac0ff;color:#fff}
-#ctMenu .max{margin:8px 0;color:#ffd860;font-weight:700}
-#ctMenu button{display:block;width:100%;margin-top:5px;padding:6px 10px;background:#2a2024;color:#f4e6c8;border:1px solid #7a5a32;border-radius:4px;font:600 13px "Segoe UI",Tahoma,sans-serif;letter-spacing:0;cursor:pointer;text-align:left;text-transform:none}
-#ctMenu button:hover:not(:disabled){background:#3e2e26;border-color:#d0a050}
-#ctMenu button:disabled{cursor:default;background:#1e1b1c;border-color:#3a3434;color:#7a7470}
-#ctMenu button .c{float:right;color:#8ff0ff}#ctMenu button:disabled .c{color:#ff6a5a}
-#ctMenu button small{display:block;font-weight:400;color:#bba985}#ctMenu button:disabled small{color:#6a6460}
-#ctMenu button.up{margin-top:8px;background:#33281a;border-color:#b08a3a}
-#ctMenu button.sell{background:#2a1618;border-color:#7a3a36;color:#f0b8b0}#ctMenu button.sell:hover{background:#4a1e20;border-color:#d06050}
+#ctMenu{position:fixed;display:none;z-index:103;width:300px;overflow-x:hidden;overflow-y:auto;padding:10px 12px 12px;color:#f0e2c4;font:13px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:0;pointer-events:auto;text-align:left;border-radius:3px;
+ border:2px solid #7a2418;box-shadow:inset 0 0 0 1px #c9a04a88,inset 0 0 0 4px #1a0f0e,inset 0 0 0 5px #c9a04a44,0 8px 28px rgba(0,0,0,.65);
+ background:linear-gradient(#d6b56d,#d6b56d) top 7px left 7px/16px 2px no-repeat,linear-gradient(#d6b56d,#d6b56d) top 7px left 7px/2px 16px no-repeat,
+  linear-gradient(#d6b56d,#d6b56d) top 7px right 7px/16px 2px no-repeat,linear-gradient(#d6b56d,#d6b56d) top 7px right 7px/2px 16px no-repeat,
+  linear-gradient(#d6b56d,#d6b56d) bottom 7px left 7px/16px 2px no-repeat,linear-gradient(#d6b56d,#d6b56d) bottom 7px left 7px/2px 16px no-repeat,
+  linear-gradient(#d6b56d,#d6b56d) bottom 7px right 7px/16px 2px no-repeat,linear-gradient(#d6b56d,#d6b56d) bottom 7px right 7px/2px 16px no-repeat,
+  repeating-linear-gradient(90deg,rgba(255,240,210,.018) 0 2px,transparent 2px 5px),radial-gradient(ellipse at 50% 0,#2e1c18,transparent 70%),linear-gradient(#1d1314,#130d0f);
+ background-color:#140e10}
+#ctMenu *{letter-spacing:0;box-sizing:border-box}
+#ctMenu .snow{height:8px;margin:-10px -12px 6px;background:radial-gradient(circle at 7px 0,#eef3f7 5.5px,transparent 6px) 0 0/14px 8px repeat-x,radial-gradient(circle at 3px 1px,#dfe8ee 3px,transparent 3.5px) 4px 0/23px 8px repeat-x}
+#ctMenu .hd{display:flex;gap:10px;align-items:flex-end;margin:0 22px 6px 0}
+#ctMenu .nic{flex:0 0 66px;height:84px;display:flex;align-items:flex-end;justify-content:center;border:1px solid #6a4a2a;border-radius:33px 33px 3px 3px;background:radial-gradient(ellipse at 50% 85%,#3a4a5a 0,#1c2430 55%,#120e10 100%);box-shadow:inset 0 0 0 2px #120c0c,inset 0 0 0 3px #c9a04a55;overflow:hidden}
+#ctMenu .nic img{max-width:62px;max-height:80px;margin-bottom:2px;filter:drop-shadow(0 1px 2px #000)}
+#ctMenu .ti{flex:1;min-width:0}
+#ctMenu .ti h4{margin:0;font:700 17px/1.2 "Segoe UI",Tahoma,sans-serif;color:#ffd98a;text-shadow:0 1px 0 #000,0 0 8px #c9802a55}
+#ctMenu .ti .fm{font-size:11.5px;color:#b8a07a;margin:1px 0 4px}
+#ctMenu .pips{display:flex;gap:2px}
+#ctMenu .pips i{flex:1;height:6px;transform:skewX(-20deg);background:#2a2224;border:1px solid #4a3a30}
+#ctMenu .pips i.f{background:linear-gradient(#ffe08a,#c98a2a);border-color:#e0b050}
+#ctMenu .pips i.n{border-color:#e0b050;background:#4a3618}
+#ctMenu .seal{flex:0 0 auto;align-self:flex-start;margin-top:2px;width:44px;padding:3px 0 2px;text-align:center;color:#fff0d8;background:#a8241c;border:2px solid #e06048;outline:1px solid #a8241c;outline-offset:1px;border-radius:3px;transform:rotate(-5deg);box-shadow:0 2px 6px #0008;line-height:1}
+#ctMenu .seal b{display:block;font:800 20px/1 "Segoe UI",Tahoma,sans-serif}#ctMenu .seal small{font-size:9.5px;opacity:.9}
+#ctMenu .stone{display:flex;justify-content:space-between;align-items:center;color:#cdbb98;font-size:12px;margin:0 0 7px;padding:3px 8px;background:linear-gradient(90deg,transparent,rgba(120,230,255,.07),transparent);border-top:1px solid #c9a04a33;border-bottom:1px solid #c9a04a33}
+#ctMenu .stone b{color:#8ff0ff;font-size:13px}
+#ctMenu .sec{display:flex;align-items:center;gap:6px;margin:8px 0 5px;color:#c9a04a;font-size:11.5px;font-weight:700}
+#ctMenu .sec:before,#ctMenu .sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9a04a88)}#ctMenu .sec:after{background:linear-gradient(90deg,#c9a04a88,transparent)}
+#ctMenu .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:2px;font-size:12px;color:#b8a888}
+#ctMenu .grid div{padding:3px 7px;white-space:nowrap;overflow:hidden;background:rgba(255,235,200,.04);border-left:2px solid #7a5a32;border-radius:0 3px 3px 0}
+#ctMenu .grid b{color:#f4e6c8;font-size:13px}#ctMenu .grid i{font-style:normal;color:#9fe07a;font-size:11px}
+#ctMenu .chain{position:relative;display:flex;justify-content:space-between;margin:2px 4px 0}
+#ctMenu .chain:before{content:"";position:absolute;left:16px;right:16px;top:16px;height:2px;background:#3a2e28}
+#ctMenu .chain .fill{position:absolute;left:16px;top:16px;height:2px;background:linear-gradient(90deg,#c98a2a,#ffe08a)}
+#ctMenu button.sd{position:relative;display:flex;flex-direction:column;align-items:center;width:auto;margin:0;padding:0;background:none;border:none;color:#a89878;font:600 10.5px "Segoe UI",Tahoma,sans-serif;cursor:pointer}
+#ctMenu button.sd:hover:not(:disabled){background:none}
+#ctMenu .sd .o{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a2c26,#1a1214);border:2px solid #4a3a30;margin-bottom:2px;filter:grayscale(.85) brightness(.75)}
+#ctMenu .sd.on .o{filter:none;border-color:#c9a04a;background:radial-gradient(circle at 40% 35%,#6a3020,#2a1210);box-shadow:0 0 6px #c9a04a55}
+#ctMenu .sd.on{color:#e0c890}
+#ctMenu .sd.nx .o{filter:none;border-color:#ffd860;box-shadow:0 0 0 2px #ffd86033,0 0 12px #ffd86088;animation:ctpl 1.6s ease-in-out infinite}
+#ctMenu .sd.nx{color:#ffd860}
+#ctMenu .sd.cur .o{outline:1px dashed #f4e6c8;outline-offset:2px}
+@keyframes ctpl{50%{box-shadow:0 0 0 3px #ffd86044,0 0 16px #ffd860aa}}
+#ctMenu .skd{margin:6px 0 2px;padding:6px 9px;border:1px solid #4a3a30;border-left:3px solid #7a5a32;border-radius:3px;background:rgba(255,235,200,.035)}
+#ctMenu .skd.on{border-left-color:#9fe07a}#ctMenu .skd.nx{border-color:#8a6a2a;border-left-color:#ffd860}
+#ctMenu .skd .nm{font-weight:700;color:#f0dcb0}#ctMenu .skd .nm small{font-weight:400;color:#a89878;float:right;font-size:11px}
+#ctMenu .skd.on .nm small{color:#9fe07a}#ctMenu .skd.nx .nm small{color:#ffd860}
+#ctMenu .skd .ds{font-size:12px;color:#c0b090}
+#ctMenu .units{font-size:12px;color:#cdbb98;margin:2px 0}#ctMenu .units b{color:#f4e6c8}
+#ctMenu .max{margin:10px 0 4px;padding:6px;text-align:center;color:#ffe27a;font-weight:700;border:1px solid #c9a04a;border-radius:3px;background:linear-gradient(90deg,transparent,rgba(255,220,120,.12),transparent);text-shadow:0 0 8px #ffd86088}
+#ctMenu button{display:block;width:100%;margin-top:5px;padding:6px 10px;background:#2a2024;color:#f4e6c8;border:1px solid #7a5a32;border-radius:3px;font:600 13px "Segoe UI",Tahoma,sans-serif;letter-spacing:0;cursor:pointer;text-align:left;text-transform:none}
+#ctMenu button:disabled{cursor:default}
+#ctMenu button .c{float:right;padding:0 7px;border-radius:9px;background:rgba(10,40,48,.7);border:1px solid #3a8a9a;color:#8ff0ff;font-size:12px}
+#ctMenu button:disabled .c{color:#ff8a7a;border-color:#7a3a36;background:rgba(48,10,10,.6)}
+#ctMenu button small{display:block;font-weight:400;color:#c8b48a;font-size:11.5px}
+#ctMenu button.up{margin-top:10px;padding:8px 12px;font-size:14px;color:#fff2d8;border:1px solid #e0b050;background:linear-gradient(#8a2a1c,#5a1610);box-shadow:inset 0 1px 0 #ffffff22,inset 0 0 0 2px #3a0e0a,0 2px 6px #0008;text-shadow:0 1px 0 #000}
+#ctMenu button.up:hover:not(:disabled){background:linear-gradient(#a8341f,#6a1a12);border-color:#ffd860}
+#ctMenu button.up:disabled{background:linear-gradient(#3a2a26,#2a1e1c);border-color:#6a5444;color:#b8a898;box-shadow:none;text-shadow:none}
+#ctMenu button.up:disabled small{color:#a08a78}
+#ctMenu button.flag{margin:4px 0 2px;background:linear-gradient(#1e2838,#161c28);border-color:#4a6a8a;font-size:12.5px}#ctMenu button.flag:hover{border-color:#8ac0ff}#ctMenu button.flag.on{background:#2a3e58;border-color:#8ac0ff;color:#fff}
+#ctMenu button.sell{margin-top:6px;padding:4px 10px;font-size:12px;background:linear-gradient(#2a1a18,#1e1214);border-color:#5a3430;color:#d8a8a0}#ctMenu button.sell:hover{background:#3a1c1c;border-color:#d06050}
 #ctMenu button.sell.arm{background:#6a1c1c;border-color:#ff7060;color:#fff}
-#ctMenu .x{position:absolute;right:6px;top:4px;width:auto;margin:0;padding:0 6px;background:none;border:none;color:#a89070;font-size:16px}`;
+#ctMenu .bgrid{display:flex;flex-direction:column;gap:5px}
+#ctMenu button.bc{display:grid;grid-template-columns:48px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;margin:0;padding:3px 8px 3px 4px;border:1px solid #6a4a2a;background:linear-gradient(90deg,#2a1e1c,#1a1214);box-shadow:inset 0 0 0 1px #00000088}
+#ctMenu button.bc:hover:not(:disabled){border-color:#ffd860;background:linear-gradient(90deg,#3e2a22,#22161a);box-shadow:0 0 10px #ffd86044}
+#ctMenu button.bc .th{grid-row:1/3;height:50px;display:flex;align-items:flex-end;justify-content:center;border-radius:24px 24px 2px 2px;background:radial-gradient(ellipse at 50% 85%,#3a4a5a 0,#1c2430 60%,transparent 100%)}#ctMenu button.bc .th img{max-height:48px;max-width:46px}
+#ctMenu button.bc .bn{font-size:13px;font-weight:700;color:#ffd98a;line-height:1.25}
+#ctMenu button.bc .c{float:none;grid-row:1;grid-column:3;justify-self:end}
+#ctMenu button.bc small{grid-column:2/4;font-size:11px;line-height:1.3;color:#b8a888}
+#ctMenu button.bc:disabled{opacity:.6}#ctMenu button.bc:disabled img{filter:grayscale(.7)}
+#ctMenu .x{position:absolute;right:8px;top:9px;width:22px;height:22px;margin:0;padding:0;text-align:center;line-height:18px;background:#2a1a18;border:1px solid #7a5a32;border-radius:50%;color:#d8b880;font-size:12px}
+#ctMenu .x:hover{border-color:#ffd860;color:#fff}`;
   document.head.appendChild(css);
   const SKIC = { cung: { 1: "➶", 3: "⇉", 5: "🔥", 7: "➹", 10: "🌧" }, phap: { 1: "☄", 3: "💥", 5: "🔥", 7: "⚡", 10: "🌋" },
     kiem: { 1: "🗡", 3: "🛡", 5: "🌀", 7: "➕", 10: "👑" }, cungthu: { 1: "🏹", 3: "⏩", 5: "🧪", 7: "↯", 10: "✴" },
     bang: { 1: "❄", 3: "🧊", 5: "◎", 7: "💔", 10: "🌨" }, lo: { 1: "💎", 3: "⛏", 5: "👻", 7: "✨", 10: "🏺" } };
-  let lastH = "", upHover = false, sellArm = 0;
+  let lastH = "", upHover = false, sellArm = 0, skSel = 0;   // skSel: ấn kỹ năng đang xem (0 = tự chọn kỹ năng kế tiếp)
+  const img = (type, t) => { const q = towerThumb(type, t); return `<img src="${q.url}" alt="">`; };
   function renderMenu() {
     if (!sel) { el.style.display = "none"; lastH = ""; return; }
     if (sellArm && performance.now() - sellArm > 2500) sellArm = 0;
-    const tw = sel.tw; let h = `<button class="x" data-a="close">✕</button>`;
+    const tw = sel.tw; let h = `<div class="snow"></div><button class="x" data-a="close">✕</button>`;
     if (!tw) {
-      h += `<h4>Ô xây trống</h4><div class="stone">Đang có <b>${st.stone} 💎</b></div>`;
-      for (const [k, T] of Object.entries(TOWERS)) h += `<button data-a="build" data-k="${k}" ${st.stone < T.cost ? "disabled" : ""}>${T.icon} ${T.vi}<span class="c">${T.cost} 💎</span><small>${T.desc}</small></button>`;
+      h += `<div class="hd" style="margin-bottom:4px"><div class="ti"><h4>Ô xây trống</h4><div class="fm">Chọn công trình để dựng trên ô đá này</div></div></div>`;
+      h += `<div class="stone"><span>Linh thạch đang có</span><b>${st.stone} 💎</b></div><div class="bgrid">`;
+      for (const [k, T] of Object.entries(TOWERS)) h += `<button class="bc" data-a="build" data-k="${k}" ${st.stone < bcost(k) ? "disabled" : ""}><span class="th">${img(k, 1)}</span><span class="bn">${T.vi}</span><span class="c">${bcost(k)} 💎</span><small>${T.desc}</small></button>`;
+      h += `</div>`;
     } else {
-      const T = TOWERS[tw.type], S = T.stat(tw.t), N = tw.t < MAXT ? T.stat(tw.t + 1) : null;
-      const up = (a, b, f = 1) => N && b - a > 0.0001 ? ` <i>→ ${f ? b.toFixed(f) : Math.round(b)}</i>` : "";
-      h += `<h4>${T.icon} ${T.vi} · Tầng ${tw.t}/${MAXT}</h4><div class="stone">Đang có <b>${st.stone} 💎</b></div>`;
+      const T = TOWERS[tw.type], S = T.stat(tw.t), N = tw.t < MAXT ? T.stat(tw.t + 1) : null, b = bandOf(tw.t);
+      h += `<div class="hd"><div class="nic">${img(tw.type, tw.t)}</div><div class="ti"><h4>${T.vi}</h4><div class="fm">${T.icon} Hình: ${BAND_VI[b]}</div>`
+        + `<div class="pips">${Array.from({ length: MAXT }, (_, i) => `<i class="${i < tw.t ? "f" : i === tw.t ? "n" : ""}"></i>`).join("")}</div></div>`
+        + `<div class="seal"><b>${tw.t}</b><small>tầng</small></div></div>`;
+      h += `<div class="stone"><span>Linh thạch đang có</span><b>${st.stone} 💎</b></div>`;
       const fm = (v, f) => f === "%" ? Math.round(v * 100) + " %" : v.toFixed(f);
-      h += `<div class="grid">` + T.rows.map(([ic, lb, k, f, un = ""]) => `<div>${ic} ${lb} <b>${fm(S[k], f)}${f === "%" ? "" : un}</b>${N && N[k] - S[k] > 1e-4 ? ` <i>→ ${fm(N[k], f)}</i>` : ""}</div>`).join("") + (T.rows.length % 2 ? "<div></div>" : "") + `</div>`;
+      h += `<div class="grid">` + T.rows.map(([ic, lb, k, f, un = ""]) => `<div>${ic} ${lb} <b>${fm(S[k], f)}${f === "%" ? "" : un}</b>${N && N[k] - S[k] > 1e-4 ? ` <i>→ ${fm(N[k], f)}</i>` : ""}</div>`).join("") + (T.rows.length % 2 ? "<div style='background:none;border:none'></div>" : "") + `</div>`;
       if (T.unit) { const us = tw.units ?? [], up = us.filter((q) => !q.dead).length, rt = Math.max(0, ...us.filter((q) => q.dead).map((q) => q.rt));
-        h += `<div class="stone">👥 Lính đang đứng: <b>${up}/${us.length}</b>${rt > 0 ? ` · người ngã ra lại sau ${Math.ceil(rt)} s` : ""}</div>`;
+        h += `<div class="units">👥 Lính đang đứng: <b>${up}/${us.length}</b>${rt > 0 ? ` · người ngã ra lại sau ${Math.ceil(rt)} s` : ""}</div>`;
         h += rallyMode ? `<button class="flag on" data-a="flag">🚩 Bấm xuống đường để cắm cờ (trong ${RALLY_R} m) · bấm lại để huỷ</button>` : `<button class="flag" data-a="flag">🚩 Dời cờ tập hợp</button>`; }
-      const lvs = Object.keys(T.skills).map(Number), nextLv = lvs.find((lv) => lv > tw.t);
-      for (const lv of lvs) { const [n, d] = T.skills[lv], on = tw.t >= lv, nx = lv === nextLv;
-        h += `<div class="ctsk ${on ? "on" : nx ? "nx" : "lk"}"><span class="ic">${SKIC[tw.type]?.[lv] ?? "•"}</span><span class="nm"><small>Tầng ${lv} ·</small> ${n}</span>`
-          + `<span class="tg">${on ? "✔ đã mở" : nx ? `🔒 còn ${lv - tw.t} tầng` : "🔒"}</span><span class="ds">${d}</span></div>`; }
-      if (N) { const c = upCost(tw.type, tw.t), sk = T.skills[tw.t + 1];
-        h += `<button class="up" data-a="up" ${st.stone < c ? "disabled" : ""}>⬆ Nâng lên tầng ${tw.t + 1}<span class="c">${c} 💎</span>${sk ? `<small>mở ${sk[0]}</small>` : ""}</button>`; }
-      else h += `<div class="max">★ Đã tới tầng tối đa</div>`;
+      const lvs = Object.keys(T.skills).map(Number), nextLv = lvs.find((lv) => lv > tw.t), show = lvs.includes(skSel) ? skSel : nextLv ?? lvs[lvs.length - 1];
+      const fill = (lvs.filter((lv) => lv <= tw.t).length - 1) / (lvs.length - 1);
+      h += `<div class="sec">Kỹ năng theo tầng</div><div class="chain"><div class="fill" style="width:calc((100% - 32px) * ${Math.max(0, fill).toFixed(3)})"></div>`;
+      for (const lv of lvs) { const on = tw.t >= lv, nx = lv === nextLv;
+        h += `<button class="sd ${on ? "on" : nx ? "nx" : "lk"}${lv === show ? " cur" : ""}" data-a="sk" data-lv="${lv}" title="${T.skills[lv][0]}: ${T.skills[lv][1]}"><span class="o">${SKIC[tw.type]?.[lv] ?? "•"}</span>T${lv}</button>`; }
+      const [sn, sd] = T.skills[show], son = tw.t >= show, snx = show === nextLv;
+      h += `</div><div class="skd ${son ? "on" : snx ? "nx" : ""}"><div class="nm">${SKIC[tw.type]?.[show] ?? ""} ${sn}<small>${son ? "✔ đã mở" : `🔒 tầng ${show} · còn ${show - tw.t} tầng`}</small></div><div class="ds">${sd}</div></div>`;
+      if (N) { const c = ucost(tw.type, tw.t), sk = T.skills[tw.t + 1], nb = bandOf(tw.t + 1) !== b, why = [sk ? "mở " + sk[0] : "", nb ? "đổi hình " + BAND_VI[bandOf(tw.t + 1)] : ""].filter(Boolean).join(" · ");
+        h += `<button class="up" data-a="up" ${st.stone < c ? "disabled" : ""}>⬆ Nâng lên tầng ${tw.t + 1}<span class="c">${c} 💎</span><small>${why || "mạnh hơn " + Math.round((G - 1) * 100) + " %"}${st.stone < c ? ` · thiếu ${c - st.stone} 💎` : ""}</small></button>`; }
+      else h += `<div class="max">★ Đã tới tầng tối đa ★</div>`;
       const ref = Math.floor(tw.spent * REFUND);
       h += sellArm ? `<button class="sell arm" data-a="sell">Bấm lần nữa để bán<span class="c">+${ref} 💎</span></button>` : `<button class="sell" data-a="sell">Bán ${T.vi}<span class="c">+${ref} 💎</span></button>`;
     }
@@ -376,20 +430,22 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
     if (a === "close") close(); else if (a === "build") build(sel, b.dataset.k); else if (a === "up") upgrade(sel);
     else if (a === "sell") { if (sellArm) { sellArm = 0; sell(sel); } else sellArm = performance.now(); }
     else if (a === "flag") rallyMode = !rallyMode;
-    if (a !== "flag") rallyMode = false;
+    else if (a === "sk") skSel = +b.dataset.lv;
+    if (a !== "flag" && a !== "sk") rallyMode = false;
+    if (a === "up" || a === "build") skSel = 0;
     if (a !== "sell") sellArm = 0;
     renderMenu(); });
 
   let quiet = false;   // dựng sẵn để thử: không hiệu ứng / báo
   function build(s, type) {
-    const T = TOWERS[type]; if (!s || s.tw || st.stone < T.cost) return false;
-    st.stone -= T.cost; s.tw = { type, t: 1, x: s.x, z: s.z, cd: 0.5, sk: 3, bob: Math.random() * 6, flash: 1, upT: 0.9, spent: T.cost, slot: s }; list.push(s.tw);
+    const T = TOWERS[type], c0 = bcost(type); if (!s || s.tw || st.stone < c0) return false;
+    st.stone -= c0; s.tw = { type, t: 1, x: s.x, z: s.z, cd: 0.5, sk: 3, bob: Math.random() * 6, flash: 1, upT: 0.9, spent: c0, slot: s }; list.push(s.tw);
     if (T.unit) { s.tw.rally = { x: s.x, z: Math.sign(s.z) * (T.unit === "cung" ? 1.9 : 0.9) }; syncUnits(s.tw); }
     if (!quiet) { fx.dust(s.x, s.z, 14, 1.2, "rgba(200,210,225,"); fx.ring(s.x, s.z, 1.6, "rgba(255,220,140,", 0.5, 4); sfx?.play("rock", { x: s.x, z: s.z }); }
     log("XÂY", T.vi, "ô", s.id); return true;
   }
   function upgrade(s) {
-    const tw = s?.tw; if (!tw || tw.t >= MAXT) return false; const c = upCost(tw.type, tw.t); if (st.stone < c) return false;
+    const tw = s?.tw; if (!tw || tw.t >= MAXT) return false; const c = ucost(tw.type, tw.t); if (st.stone < c) return false;
     st.stone -= c; tw.spent += c; tw.t++; tw.flash = 1; tw.upT = 1.1; syncUnits(tw);
     if (quiet) return true;
     fx.rocks(s.x, s.z, 10, 0.8); fx.dust(s.x, s.z, 10, 1.2, "rgba(220,215,200,");   // đá vụn bay khi lên tầng (cột sáng: drawUpBeam)
@@ -414,7 +470,7 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
         tw.rally = { x: tw.x + dx * k, z: Math.max(-6, Math.min(6, tw.z + dz * k)) }; rallyMode = false; for (const u of tw.units) if (u.tgt?.blk === u) { u.tgt.blk = null; u.tgt = null; } else u.tgt = null;
         fx.ring(tw.rally.x, tw.rally.z, 0.9, "rgba(255,230,160,", 0.4, 4); sfx?.play("click"); lastH = ""; renderMenu(); return true; }
       const s = pick(sx, sy, wx, wz);
-      if (s) { if (s !== sel) { sellArm = 0; upHover = false; } sel = s; menuT = 0.3; renderMenu(); sfx?.play("click"); return true; }
+      if (s) { if (s !== sel) { sellArm = 0; upHover = false; skSel = 0; } sel = s; menuT = 0.3; renderMenu(); sfx?.play("click"); return true; }
       if (sel) { close(); return true; }
       return false;
     },
@@ -428,12 +484,12 @@ export function initThanhTri({ V, map, st, mobs, near, damage, fx, sfx, banner, 
     // bot thử: ưu tiên nâng tháp thấp nhất tới tầng 3, rồi xây thêm ở cụm gần giữa đường
     botBuild() {
       const low = list.filter((tw) => tw.t < 3).sort((a, b) => a.t - b.t)[0];
-      if (low && st.stone >= upCost(low.type, low.t)) return upgrade(low.slot);
+      if (low && st.stone >= ucost(low.type, low.t)) return upgrade(low.slot);
       const free = map.slots.filter((s) => !s.tw).sort((a, b) => Math.abs(a.x - 100) - Math.abs(b.x - 100))[0];
       const W = { cung: 2, phap: 2, kiem: 2, cungthu: 1, bang: 1, lo: 1 }, cnt = (k) => list.filter((tw) => tw.type === k).length;   // giữ tỉ lệ các loại
       const type = Object.keys(W).sort((a, b) => cnt(a) / W[a] - cnt(b) / W[b] || TOWERS[a].cost - TOWERS[b].cost)[0];
-      if (free && st.stone >= TOWERS[type].cost) return build(free, type);
-      const any = list.filter((tw) => tw.t < MAXT).sort((a, b) => a.t - b.t)[0]; if (any && st.stone >= upCost(any.type, any.t)) return upgrade(any.slot);
+      if (free && st.stone >= bcost(type)) return build(free, type);
+      const any = list.filter((tw) => tw.t < MAXT).sort((a, b) => a.t - b.t)[0]; if (any && st.stone >= ucost(any.type, any.t)) return upgrade(any.slot);
       return false;
     },
   };

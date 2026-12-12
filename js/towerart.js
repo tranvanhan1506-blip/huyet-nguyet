@@ -336,3 +336,13 @@ export function drawUpBeam(c, tw, sx, sy, u, v) {
   c.strokeStyle = `rgba(255,230,150,${a})`; c.lineWidth = 2; c.beginPath(); c.ellipse(sx, sy, u * (1.2 + (1 - a) * 1.5), u * (0.4 + (1 - a) * 0.5), 0, 0, 7); c.stroke();
   c.restore();
 }
+// hình tháp thu nhỏ cho bảng xây / nâng (dataURL, vẽ 2x cho nét) - đứng yên, không hào quang động
+const THUMB = new Map();
+export const BAND_VI = ["Mộc lâu", "Thạch đài", "Lầu các", "Son điện", "Kim điện"];
+export function towerThumb(type, t, u = 40) {
+  const key = type + t + ":" + u; let s = THUMB.get(key); if (s) return s;
+  const v = u * 0.766, E = baked(type, t, u, v), top = -E.A.top, H = Math.ceil(top + u * 0.85), W = Math.ceil(u * 2.5);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+  drawTowerArt(c, { type, t, x: 0, bob: 1, aim: Math.PI * 0.85, kick: 0, flash: 0, pulse: 0.3 }, W / 2, H - u * 0.45, u, v, 1.2);
+  s = { url: cv.toDataURL(), w: W, h: H }; THUMB.set(key, s); return s;
+}
